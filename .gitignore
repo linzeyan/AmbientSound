@@ -1,0 +1,20 @@
+/docs
+
+# --- Xcode / xcodegen ---
+# AmbientSound.xcodeproj is generated from project.yml via `make generate` — not committed.
+AmbientSound.xcodeproj/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+
+# --- Build output ---
+build/
+
+# --- macOS ---
+.DS_Store
+
+# --- Editors ---
+.vscode/
+.idea/
+.env
+*.log

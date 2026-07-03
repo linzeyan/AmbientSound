@@ -1,0 +1,63 @@
+name: AmbientSound
+options:
+  bundleIdPrefix: com.zeyanlin
+  deploymentTarget:
+    iOS: "16.0"
+  # The app is authored in Traditional Chinese; English is a translation.
+  developmentLanguage: zh-Hant
+
+targets:
+  AmbientSound:
+    type: application
+    platform: iOS
+    sources:
+      - path: AmbientSound
+        excludes:
+          - Info.plist
+          - AmbientSound.entitlements
+    resources:
+      - AmbientSound/Audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeyanlin.ambientsound
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: AmbientSound/Info.plist
+        # iCloud Key-Value Store for cross-device sync of 我的 data.
+        CODE_SIGN_ENTITLEMENTS: AmbientSound/AmbientSound.entitlements
+        # Simulator: ad-hoc signing, no Apple account needed.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+        # Device / TestFlight / App Store: standard automatic signing. Archiving
+        # requires at least one registered device (Xcode signs the archive for
+        # development first, then re-signs for the App Store at upload time).
+        CODE_SIGN_STYLE[sdk=iphoneos*]: Automatic
+        CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Development
+        DEVELOPMENT_TEAM[sdk=iphoneos*]: NKJSLB6HBR
+
+  AmbientSoundTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AmbientSoundTests
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: AmbientSound
+
+schemes:
+  AmbientSound:
+    build:
+      targets:
+        AmbientSound: all
+        AmbientSoundTests: [test]
+    test:
+      targets:
+        - AmbientSoundTests
+    run:
+      config: Debug

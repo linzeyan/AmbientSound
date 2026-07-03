@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Ink-wash palette in two moods: 夜墨 (dark — warm ink-black night) and
+/// 宣紙 (light — aged rice paper). Colors are trait-driven so the whole skin
+/// follows the appearance setting / system mode. Layout metrics still follow
+/// moonseal (docs/moonseal.md); only the skin is ink-wash.
+enum Theme {
+    static let bg = dynamic(dark: "131110", light: "ece5d3")          // 墨黑 / 宣紙
+    static let bgElevated = dynamic(dark: "201c18", light: "f5efe2")  // 焦墨 / 紙面
+    static let text = dynamic(dark: "e8e1d3", light: "2b2723")        // 宣紙白 / 濃墨
+    static let textDim = dynamic(dark: "97907e", light: "837b6a")     // 淡墨
+    static let accent = dynamic(dark: "5e7d8c", light: "46626f")      // 黛青
+    static let danger = dynamic(dark: "b5452e", light: "a63a26")      // 硃砂
+    static let favoriteOn = dynamic(dark: "c04a32", light: "b5452e")  // 硃砂（亮）
+    static let hairline = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor.white.withAlphaComponent(0.07)
+            : UIColor.black.withAlphaComponent(0.08)
+    })
+
+    static let cornerRadius: CGFloat = 12
+
+    /// Songti carries the ink-brush feel; SwiftUI falls back to the system
+    /// font silently if the face is missing, so this degrades safely.
+    static func serif(_ size: CGFloat) -> Font {
+        .custom("Songti TC", size: size)
+    }
+
+    /// UIKit-side color for appearance-proxy APIs (tab bar); converting the
+    /// SwiftUI Color back to UIColor is not guaranteed to keep the dynamic
+    /// provider, so UIKit callers take this directly.
+    static let bgElevatedUI = dynamicUI(dark: "201c18", light: "f5efe2")
+
+    private static func dynamic(dark: String, light: String) -> Color {
+        Color(dynamicUI(dark: dark, light: light))
+    }
+
+    private static func dynamicUI(dark: String, light: String) -> UIColor {
+        UIColor { traits in
+            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        }
+    }
+}
+
+/// Shared page scaffold: app title header + section title, on the page bg.
+/// Mirrors moonseal's global <header> + per-route <h2>.
+struct PageScaffold<Content: View>: View {
+    let title: String
+    var hint: String? = nil
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: "AmbientSound")
+                    // New York (the system serif) — the Latin face that best
+                    // matches Songti's bookish serifs.
+                    .font(.system(size: 15, weight: .medium, design: .serif))
+                    .foregroundColor(Theme.text.opacity(0.7))
+                    .padding(.bottom, 16)
+
+                Text(title.localized)
+                    .font(Theme.serif(22).bold())
+                    .foregroundColor(Theme.text)
+
+                if let hint {
+                    Text(hint.localized)
+                        .font(Theme.serif(13))
+                        .foregroundColor(Theme.textDim)
+                }
+
+                content
+                    .padding(.top, 12)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+    }
+}
