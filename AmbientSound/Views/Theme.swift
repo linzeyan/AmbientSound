@@ -81,15 +81,21 @@ struct PageScaffold<Content: View>: View {
     }
 }
 
-/// Full-screen ink-wash backdrop (mountains, pines, water); the asset
-/// carries its own light/dark variants.
+/// Full-screen ink-wash backdrop; the asset carries its own light/dark
+/// variants. The overflow crop anchors to the BOTTOM edge: the scenery
+/// lives in the painting's lower band, and a centered crop on wider
+/// screens (portrait iPad) would cut it away entirely.
 struct InkBackgroundView: View {
     var body: some View {
-        ZStack {
-            Theme.bg
-            Image("InkBackground")
-                .resizable()
-                .scaledToFill()
+        GeometryReader { geo in
+            ZStack {
+                Theme.bg
+                Image("InkBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
+                    .clipped()
+            }
         }
         .ignoresSafeArea()
     }

@@ -1,12 +1,12 @@
 # AmbientSound — Privacy Policy
 
-_Last updated: 3 July 2026_
+_Last updated: 18 July 2026_
 
 AmbientSound ("the app") is a white noise and ambient sound player for relaxation, sleep, and focus. It is **not affiliated with any third-party service**.
 
 ## Summary
 
-The app collects **no personal data**. It has **no backend server** and **no analytics or tracking** of any kind.
+The app collects **no personal data**. It has **no backend server** and **no analytics or tracking** of any kind. The only data that can leave your device is synced to **your own iCloud account**, and only if you turn iCloud Sync on.
 
 ## Data We Collect
 
@@ -16,21 +16,35 @@ The app collects **no personal data**. It has **no backend server** and **no ana
 
 The app stores only the following locally on your device:
 
-- **Favorites**: Sound combinations you save as favorites (via `UserDefaults`)
-- **Settings**: App preferences such as master volume, fade duration, and timer settings (via `UserDefaults`)
+- **Favorites**: Sounds and saved mixes you mark as favorites (via `UserDefaults`)
+- **Recently played**: The last 20 sounds you played (via `UserDefaults`)
+- **Saved mixes**: Named mixer combinations and their per-sound volumes (via `UserDefaults`)
+- **Your imported sounds**: Audio files you add yourself, plus their card name/glyph, stored in the app's private container
+- **Settings**: App preferences such as master volume, fade duration, timer, appearance, and language (via `UserDefaults`)
 
-This data **never leaves your device** and is not shared with anyone.
+## iCloud Sync (optional, off by default)
+
+If you enable **iCloud Sync** in Settings, favorites, recently played, saved mixes, and your imported sounds are synced across your devices through **Apple iCloud** (iCloud Key-Value Store and the app's iCloud Drive container). This data lives in **your personal iCloud account**; the developer has no server and no access to it. Turning sync off keeps all data on the device. Apple's handling of iCloud data is governed by [Apple's Privacy Policy](https://www.apple.com/legal/privacy/).
+
+With sync off, no data ever leaves your device.
 
 ## Audio Files
 
-The app includes 7 built-in ambient sound files (ocean, rain, fireplace, wind, birds, stream, thunder) and one synthesized white noise. All audio files are:
+The app includes 17 built-in sounds: 14 recorded ambient loops (ocean, rain, fireplace, wind, birds, stream, thunder, crickets, dripping water, zen bell, clock, page turning, keyboard, hair dryer) and 3 synthesized noises (white, pink, brown). All bundled audio files are:
+
 - **CC0 / Public Domain** licensed
 - Stored locally within the app bundle
 - Never transmitted over the network
 
+Audio files you import yourself stay in the app's private container (or your iCloud Drive container when sync is on) and are never sent to the developer.
+
+## Siri & Shortcuts
+
+The app offers Shortcuts actions (play a sound, stop playback, set the sleep timer). These run entirely on-device through Apple's App Intents framework; no data is collected.
+
 ## Permissions
 
-The app requests **no special permissions**. Background audio is enabled solely to allow playback while the app is in the background or the device is locked.
+The app requests **no special permissions**. Background audio is enabled solely to allow playback while the app is in the background or the device is locked. Importing a sound uses the standard system file picker, which grants access only to the file you choose.
 
 ## Children's Privacy
 
