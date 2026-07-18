@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 4-tab shell mirroring moonseal's bottom nav: 首頁 / 混音 / 夜讀 / 我的.
+/// 4-tab shell: 首頁 / 混音 / 我的 / 設定.
 struct MainTabView: View {
     @EnvironmentObject private var audioStore: AudioStore
 
@@ -77,9 +77,12 @@ private struct ToastView: View {
 private extension View {
     /// Docks the global PlayerBar between the page content and the tab bar.
     /// Applied per tab because a TabView-level inset would cover the bar.
+    /// The ink backdrop sits outside the inset: its frame ignores the bar
+    /// appearing/disappearing, so the scenery never jumps.
     func withPlayerBar() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             PlayerBarView()
         }
+        .background { InkBackgroundView() }
     }
 }

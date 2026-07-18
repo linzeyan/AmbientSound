@@ -75,6 +75,22 @@ struct PageScaffold<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        // No background here: the ink backdrop is applied once per tab in
+        // MainTabView, outside the PlayerBar safeAreaInset — a background at
+        // this level resizes (and visibly shifts) whenever the bar toggles.
+    }
+}
+
+/// Full-screen ink-wash backdrop (mountains, pines, water); the asset
+/// carries its own light/dark variants.
+struct InkBackgroundView: View {
+    var body: some View {
+        ZStack {
+            Theme.bg
+            Image("InkBackground")
+                .resizable()
+                .scaledToFill()
+        }
+        .ignoresSafeArea()
     }
 }

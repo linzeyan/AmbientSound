@@ -58,6 +58,13 @@ final class FavoritesRepoTests: XCTestCase {
         XCTAssertEqual(all.first?.refId, "ocean")
     }
 
+    func testMixFavoritesAreListed() {
+        // Saved mixer combinations are favoritable alongside sounds.
+        repo.add(type: .mix, refId: "mix-1")
+        XCTAssertEqual(repo.listAll().map(\.refId), ["mix-1"])
+        XCTAssertTrue(repo.isFavorite(type: .mix, refId: "mix-1"))
+    }
+
     func testListAllSortsNewestFirst() {
         repo.add(type: .sound, refId: "a")
         usleep(5_000)

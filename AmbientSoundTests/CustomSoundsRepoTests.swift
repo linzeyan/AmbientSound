@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import AmbientSound
 
@@ -20,9 +21,15 @@ final class CustomSoundsRepoTests: XCTestCase {
             cloudDirectory: nil,
             syncEnabled: { false }
         )
+        // Import validates content with AVAudioFile, so the fixture must be
+        // real (if tiny) audio, not just an .mp3-named blob.
         sourceFile = FileManager.default.temporaryDirectory
-            .appendingPathComponent("my-rain-\(UUID().uuidString).mp3")
-        try Data("fake mp3".utf8).write(to: sourceFile)
+            .appendingPathComponent("my-rain-\(UUID().uuidString).wav")
+        let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1)!
+        let file = try AVAudioFile(forWriting: sourceFile, settings: format.settings)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 800)!
+        buffer.frameLength = 800
+        try file.write(from: buffer)
     }
 
     override func tearDown() {
@@ -54,6 +61,17 @@ final class CustomSoundsRepoTests: XCTestCase {
         XCTAssertEqual(repo.byId(sound.id)?.glyph, "雨")
     }
 
+    func testUpdateClampsNameAndGlyphLength() throws {
+        var sound = try repo.importSound(from: sourceFile)
+        sound.name = String(repeating: "雨", count: 80)
+        sound.glyph = "雨聲"
+
+        repo.update(sound)
+
+        XCTAssertEqual(repo.byId(sound.id)?.name.count, CustomSoundsRepo.maxNameLength)
+        XCTAssertEqual(repo.byId(sound.id)?.glyph, "雨")
+    }
+
     func testDeleteRemovesMetadataAndFile() throws {
         let sound = try repo.importSound(from: sourceFile)
         let fileURL = repo.fileURL(for: sound)
@@ -72,6 +90,66 @@ final class CustomSoundsRepoTests: XCTestCase {
         XCTAssertEqual(def?.id, sound.id)
         XCTAssertEqual(def?.type, .file)
         XCTAssertNotNil(def?.fileURL)
+    }
+
+    // MARK: - Security
+
+    func testImportRejectsFileThatIsNotAudio() throws {
+        let fake = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fake-\(UUID().uuidString).mp3")
+        try Data("definitely not audio".utf8).write(to: fake)
+        defer { try? FileManager.default.removeItem(at: fake) }
+
+        XCTAssertThrowsError(try repo.importSound(from: fake)) { error in
+            guard case CustomSoundsRepo.ImportError.unreadableAudio = error else {
+                return XCTFail("expected unreadableAudio, got \(error)")
+            }
+        }
+        XCTAssertTrue(repo.listAll().isEmpty)
+        // The rejected copy must not linger in the container.
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: localDir.path)) ?? []
+        XCTAssertTrue(leftovers.isEmpty)
+    }
+
+    func testImportRejectsOversizeFile() {
+        let tinyLimitRepo = CustomSoundsRepo(
+            defaults: defaults,
+            localDirectory: localDir,
+            cloudDirectory: nil,
+            syncEnabled: { false },
+            maxFileBytes: 4
+        )
+
+        XCTAssertThrowsError(try tinyLimitRepo.importSound(from: sourceFile)) { error in
+            guard case CustomSoundsRepo.ImportError.tooLarge = error else {
+                return XCTFail("expected tooLarge, got \(error)")
+            }
+        }
+        XCTAssertTrue(tinyLimitRepo.listAll().isEmpty)
+    }
+
+    func testListAllDropsPathTraversalFileNames() throws {
+        // Synced metadata is external input: a crafted fileName must never
+        // resolve outside the sounds directory.
+        let evil = CustomSound(id: "e", name: "evil", glyph: "e",
+                               fileName: "../../Library/Preferences/evil.mp3",
+                               createdAt: Date())
+        let good = CustomSound(id: "g", name: "good", glyph: "g",
+                               fileName: "good.mp3", createdAt: Date())
+        defaults.set(try JSONEncoder().encode([evil, good]), forKey: CustomSoundsRepo.storageKey)
+
+        XCTAssertEqual(repo.listAll().map(\.id), ["g"])
+    }
+
+    func testImportSanitizesHostileExtension() throws {
+        let weird = FileManager.default.temporaryDirectory
+            .appendingPathComponent("weird-\(UUID().uuidString).wav#$%")
+        try FileManager.default.copyItem(at: sourceFile, to: weird)
+        defer { try? FileManager.default.removeItem(at: weird) }
+
+        let sound = try repo.importSound(from: weird)
+
+        XCTAssertTrue(sound.fileName.hasSuffix(".wav"))
     }
 
     func testMergeCustomSoundsUnionsById() {

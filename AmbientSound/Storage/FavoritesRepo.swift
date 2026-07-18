@@ -12,11 +12,11 @@ final class FavoritesRepo {
         self.defaults = defaults
     }
 
-    /// Newest first. Legacy story favorites (from before 夜讀 was removed)
-    /// stay stored but are hidden from every caller.
+    /// Newest first. Sounds and saved mixes surface; legacy story favorites
+    /// (from before 夜讀 was removed) stay stored but hidden.
     func listAll() -> [Favorite] {
         defaults.loadJSON([Favorite].self, forKey: key)?
-            .filter { $0.type == .sound }
+            .filter { $0.type != .story }
             .sorted { $0.addedAt > $1.addedAt } ?? []
     }
 

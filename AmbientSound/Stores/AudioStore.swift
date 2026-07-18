@@ -50,6 +50,22 @@ final class AudioStore: ObservableObject {
         tracks[soundId] != nil
     }
 
+    /// Start-only entry point (Shortcuts): no-op when already playing, so a
+    /// repeated "play rain" never accidentally stops it.
+    func play(_ soundId: String) {
+        guard tracks[soundId] == nil else { return }
+        toggleSound(soundId)
+    }
+
+    /// Replaces whatever is playing with a saved mix. Tracks whose sound no
+    /// longer exists (a deleted custom sound) are skipped by toggleSound.
+    func playMix(_ mixTracks: [SavedMix.Track]) {
+        stopAll(fadeSec: 0.5)
+        for track in mixTracks {
+            toggleSound(track.soundId, volume: min(max(track.volume, 0), 1))
+        }
+    }
+
     func toggleSound(_ soundId: String, volume: Float = AudioEngine.defaultVolume) {
         if tracks[soundId] != nil {
             engine.stopTrack(soundId)

@@ -4,25 +4,83 @@ import SwiftUI
 /// an accent outline and expose their own volume slider.
 struct MixerView: View {
     @EnvironmentObject private var audioStore: AudioStore
+    @EnvironmentObject private var favoritesStore: FavoritesStore
 
     private let repo = CustomSoundsRepo()
+    private let mixesRepo = MixesRepo()
     @State private var customs: [CustomSound] = []
+    @State private var namingMix = false
+    @State private var mixName = ""
 
     var body: some View {
         PageScaffold(title: "混音", hint: "同時播放多個音效，各自調整音量。") {
             VStack(spacing: 12) {
-                ForEach(SoundDef.builtin) { sound in
+                if audioStore.isAnyPlaying {
+                    saveMixButton
+                }
+                ForEach(orderedSounds) { sound in
                     MixerRowView(sound: sound)
                 }
-                ForEach(customs) { custom in
-                    MixerRowView(sound: repo.soundDef(for: custom))
-                }
             }
+            .animation(.easeOut(duration: 0.3), value: Array(audioStore.tracks.keys).sorted())
         }
         .onAppear { customs = repo.listAll() }
         .onReceive(NotificationCenter.default.publisher(for: CloudSync.didApplyRemoteChanges)) { _ in
             customs = repo.listAll()
         }
+        .alert("收藏目前組合".localized, isPresented: $namingMix) {
+            TextField("組合名稱".localized, text: $mixName)
+            Button("儲存".localized) { saveCurrentMix() }
+            Button("取消".localized, role: .cancel) {}
+        }
+    }
+
+    private var saveMixButton: some View {
+        Button {
+            // Suggest a name from the playing sounds; user can overwrite.
+            mixName = playingSounds.prefix(3).map { $0.name.localized }.joined(separator: "・")
+            namingMix = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "heart")
+                    .font(.system(size: 14))
+                Text("收藏目前組合".localized)
+                    .font(Theme.serif(15))
+            }
+            .foregroundColor(Theme.accent)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(Theme.bgElevated)
+            .cornerRadius(Theme.cornerRadius)
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cornerRadius)
+                    .stroke(Theme.accent.opacity(0.5), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var playingSounds: [SoundDef] {
+        orderedSounds.filter { audioStore.isPlaying($0.id) }
+    }
+
+    private func saveCurrentMix() {
+        let tracks = playingSounds.compactMap { sound in
+            audioStore.tracks[sound.id].map { SavedMix.Track(soundId: sound.id, volume: $0.volume) }
+        }
+        guard !tracks.isEmpty else { return }
+        let trimmed = mixName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = playingSounds.prefix(3).map { $0.name.localized }.joined(separator: "・")
+        let mix = mixesRepo.add(name: trimmed.isEmpty ? fallback : trimmed, tracks: tracks)
+        favoritesStore.toggle(type: .mix, refId: mix.id)
+    }
+
+    /// Playing rows float to the top (stable order within each group), so the
+    /// active mix is always visible without scrolling.
+    private var orderedSounds: [SoundDef] {
+        let all = SoundDef.builtin + customs.map(repo.soundDef(for:))
+        return all.filter { audioStore.isPlaying($0.id) }
+            + all.filter { !audioStore.isPlaying($0.id) }
     }
 }
 

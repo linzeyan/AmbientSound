@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 @main
@@ -13,10 +14,14 @@ struct AmbientSoundApp: App {
         UbiquityContainer.warmUp()
         let audio = AudioStore()
         let settings = SettingsStore(audioStore: audio, cloudSync: CloudSync())
+        let timer = TimerStore(audioStore: audio, settingsStore: settings)
         _audioStore = StateObject(wrappedValue: audio)
         _favoritesStore = StateObject(wrappedValue: FavoritesStore())
         _settingsStore = StateObject(wrappedValue: settings)
-        _timerStore = StateObject(wrappedValue: TimerStore(audioStore: audio, settingsStore: settings))
+        _timerStore = StateObject(wrappedValue: timer)
+        // Shortcuts intents (@Dependency) resolve the same store instances.
+        AppDependencyManager.shared.add(dependency: audio)
+        AppDependencyManager.shared.add(dependency: timer)
     }
 
     var body: some Scene {

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 /// Resolves the app's iCloud Drive container once. `url(forUbiquityContainer
@@ -30,17 +31,38 @@ enum UbiquityContainer {
 /// them) and in local Application Support otherwise; toggling sync moves them.
 final class CustomSoundsRepo {
     static let storageKey = "customSounds.v1"
+    static let maxNameLength = 50
+    /// Generous for looping ambience (hours of AAC); mainly guards against
+    /// filling the container / iCloud quota with one accidental pick.
+    static let defaultMaxFileBytes = 100 * 1024 * 1024
+
+    enum ImportError: LocalizedError {
+        case tooLarge(limitMB: Int)
+        case unreadableAudio
+
+        var errorDescription: String? {
+            switch self {
+            case .tooLarge(let limitMB):
+                return "音檔過大（上限 %d MB）".localized(limitMB)
+            case .unreadableAudio:
+                return "檔案不是可播放的音檔".localized
+            }
+        }
+    }
 
     private let defaults: UserDefaults
     private let localDir: URL
     private let cloudDir: URL?
     private let syncEnabled: () -> Bool
+    private let maxFileBytes: Int
 
     init(defaults: UserDefaults = .standard,
          localDirectory: URL? = nil,
          cloudDirectory: URL? = UbiquityContainer.soundsDirectory,
-         syncEnabled: (() -> Bool)? = nil) {
+         syncEnabled: (() -> Bool)? = nil,
+         maxFileBytes: Int = CustomSoundsRepo.defaultMaxFileBytes) {
         self.defaults = defaults
+        self.maxFileBytes = maxFileBytes
         self.localDir = localDirectory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("UserSounds", isDirectory: true)
@@ -49,8 +71,12 @@ final class CustomSoundsRepo {
     }
 
     /// Oldest first, so cards keep a stable position on the grid.
+    /// Metadata can arrive via cloud sync, i.e. it is external input: an
+    /// entry whose fileName could escape the sounds directory ("../…") is
+    /// dropped here, the single choke point every other method goes through.
     func listAll() -> [CustomSound] {
         (defaults.loadJSON([CustomSound].self, forKey: CustomSoundsRepo.storageKey) ?? [])
+            .filter { Self.isSafeFileName($0.fileName) }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
@@ -69,21 +95,33 @@ final class CustomSoundsRepo {
 
     /// Copies the picked file into the active container and registers it.
     /// Files-app URLs are security-scoped, so access is bracketed.
+    /// The copy is only kept if AVAudioFile can actually read it — the
+    /// picker's UTType filter trusts the extension, not the content.
     func importSound(from url: URL) throws -> CustomSound {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+           size > maxFileBytes {
+            throw ImportError.tooLarge(limitMB: maxFileBytes / (1024 * 1024))
+        }
+
         let directory = activeDir
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let id = UUID().uuidString
-        let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension
-        let fileName = "\(id).\(ext)"
-        try FileManager.default.copyItem(at: url, to: directory.appendingPathComponent(fileName))
+        let fileName = "\(id).\(Self.sanitizedExtension(url.pathExtension))"
+        let destination = directory.appendingPathComponent(fileName)
+        try FileManager.default.copyItem(at: url, to: destination)
+
+        guard (try? AVAudioFile(forReading: destination)) != nil else {
+            try? FileManager.default.removeItem(at: destination)
+            throw ImportError.unreadableAudio
+        }
 
         let baseName = url.deletingPathExtension().lastPathComponent
         let sound = CustomSound(
             id: id,
-            name: baseName,
+            name: String(baseName.prefix(Self.maxNameLength)),
             glyph: String(baseName.prefix(1)),
             fileName: fileName,
             createdAt: Date()
@@ -97,7 +135,10 @@ final class CustomSoundsRepo {
     func update(_ sound: CustomSound) {
         var all = listAll()
         guard let index = all.firstIndex(where: { $0.id == sound.id }) else { return }
-        all[index] = sound
+        var updated = sound
+        updated.name = String(sound.name.prefix(Self.maxNameLength))
+        updated.glyph = String(sound.glyph.prefix(1))
+        all[index] = updated
         defaults.saveJSON(all, forKey: CustomSoundsRepo.storageKey)
     }
 
@@ -156,5 +197,23 @@ final class CustomSoundsRepo {
 
     private var activeDir: URL {
         syncEnabled() ? (cloudDir ?? localDir) : localDir
+    }
+
+    /// True only for plain "name.ext"-style names that stay inside the
+    /// sounds directory when appended to it.
+    private static func isSafeFileName(_ name: String) -> Bool {
+        !name.isEmpty
+            && !name.hasPrefix(".")
+            && !name.contains("..")
+            && name.rangeOfCharacter(from: CharacterSet(charactersIn: "/\\")) == nil
+    }
+
+    /// Keeps generated file names shell- and path-safe regardless of what
+    /// the picked file's extension contains.
+    private static func sanitizedExtension(_ ext: String) -> String {
+        let cleaned = String(ext.lowercased().unicodeScalars
+            .filter { CharacterSet.alphanumerics.contains($0) }
+            .map(Character.init))
+        return cleaned.isEmpty ? "mp3" : String(cleaned.prefix(8))
     }
 }

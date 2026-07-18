@@ -71,12 +71,32 @@
         }
       }
     },
+    "停止播放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Playback"
+          }
+        }
+      }
+    },
     "儲存": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Save"
+          }
+        }
+      }
+    },
+    "分鐘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes"
           }
         }
       }
@@ -141,12 +161,12 @@
         }
       }
     },
-    "同步收藏、最近播放與自訂聲音": {
+    "同步收藏、最近播放、自訂聲音與混音組合": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Syncs favorites, recently played and your sounds"
+            "value": "Syncs favorites, recently played, your sounds and saved mixes"
           }
         }
       }
@@ -251,12 +271,32 @@
         }
       }
     },
+    "播放聲音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Sound"
+          }
+        }
+      }
+    },
     "收藏": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Favorites"
+          }
+        }
+      }
+    },
+    "收藏目前組合": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save This Mix"
           }
         }
       }
@@ -297,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brown Noise"
+          }
+        }
+      }
+    },
+    "檔案不是可播放的音檔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not playable audio"
           }
         }
       }
@@ -461,12 +511,42 @@
         }
       }
     },
+    "組合": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix"
+          }
+        }
+      }
+    },
+    "組合名稱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix name"
+          }
+        }
+      }
+    },
     "編輯": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit"
+          }
+        }
+      }
+    },
+    "編輯組合": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Mix"
           }
         }
       }
@@ -541,6 +621,16 @@
         }
       }
     },
+    "設定睡眠定時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Sleep Timer"
+          }
+        }
+      }
+    },
     "語言": {
       "localizations": {
         "en": {
@@ -597,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thunder"
+          }
+        }
+      }
+    },
+    "音檔過大（上限 %d MB）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio file too large (limit: %d MB)"
           }
         }
       }

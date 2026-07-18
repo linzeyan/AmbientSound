@@ -82,7 +82,7 @@ struct SettingsView: View {
                                 .foregroundColor(Theme.textDim)
                         }
                         .tint(Theme.accent)
-                        Text("同步收藏、最近播放與自訂聲音".localized)
+                        Text("同步收藏、最近播放、自訂聲音與混音組合".localized)
                             .font(Theme.serif(11))
                             .foregroundColor(Theme.textDim.opacity(0.8))
                     }
