@@ -7,6 +7,8 @@ enum SoundType: String, Codable {
     case tone
     /// User-defined ambient pad synthesized live from `SoundDef.drone`.
     case drone
+    /// User-defined descending tone synthesized live from `SoundDef.shepard`.
+    case shepard
 }
 
 /// Mirrors moonseal's SoundDef: a stable string id is the identity used by
@@ -27,6 +29,8 @@ struct SoundDef: Identifiable, Equatable {
     var tone: CustomTone? = nil
     /// Synthesis parameters for `.drone` sounds; nil for every other type.
     var drone: CustomDrone? = nil
+    /// Synthesis parameters for `.shepard` sounds; nil for every other type.
+    var shepard: CustomShepard? = nil
 
     static let builtin: [SoundDef] = [
         SoundDef(id: "ocean", name: "海浪", type: .file, fileName: "ocean", glyph: "海"),

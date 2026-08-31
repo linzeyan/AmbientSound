@@ -18,10 +18,12 @@ enum SoundCatalog {
         let sounds = CustomSoundsRepo()
         let tones = CustomTonesRepo()
         let drones = CustomDronesRepo()
+        let shepards = CustomShepardsRepo()
         return SoundDef.builtin
             + sounds.listAll().map(sounds.soundDef(for:))
             + tones.listAll().map(tones.soundDef(for:))
             + drones.listAll().map(drones.soundDef(for:))
+            + shepards.listAll().map(shepards.soundDef(for:))
     }
 
     /// Builtins first, then the custom repos; ids are UUIDs there, so the
@@ -32,5 +34,6 @@ enum SoundCatalog {
             ?? CustomSoundsRepo().soundDef(id: id)
             ?? CustomTonesRepo().soundDef(id: id)
             ?? CustomDronesRepo().soundDef(id: id)
+            ?? CustomShepardsRepo().soundDef(id: id)
     }
 }

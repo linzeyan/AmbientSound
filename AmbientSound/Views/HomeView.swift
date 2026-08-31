@@ -9,10 +9,12 @@ struct HomeView: View {
     private let repo = CustomSoundsRepo()
     private let tonesRepo = CustomTonesRepo()
     private let dronesRepo = CustomDronesRepo()
+    private let shepardsRepo = CustomShepardsRepo()
 
     @State private var customs: [CustomSound] = []
     @State private var tones: [CustomTone] = []
     @State private var drones: [CustomDrone] = []
+    @State private var shepards: [CustomShepard] = []
     @State private var importing = false
     @State private var choosingKind = false
     @State private var sheet: ActiveSheet?
@@ -26,6 +28,8 @@ struct HomeView: View {
         case newTone
         case editDrone(CustomDrone)
         case newDrone
+        case editShepard(CustomShepard)
+        case newShepard
 
         var id: String {
             switch self {
@@ -34,6 +38,8 @@ struct HomeView: View {
             case .newTone: return "new-tone"
             case .editDrone(let drone): return "drone-\(drone.id)"
             case .newDrone: return "new-drone"
+            case .editShepard(let shepard): return "shepard-\(shepard.id)"
+            case .newShepard: return "new-shepard"
             }
         }
     }
@@ -42,12 +48,14 @@ struct HomeView: View {
         case sound(CustomSound)
         case tone(CustomTone)
         case drone(CustomDrone)
+        case shepard(CustomShepard)
 
         var id: String {
             switch self {
             case .sound(let sound): return sound.id
             case .tone(let tone): return tone.id
             case .drone(let drone): return drone.id
+            case .shepard(let shepard): return shepard.id
             }
         }
     }
@@ -85,6 +93,15 @@ struct HomeView: View {
                             }
                         }
                 }
+                ForEach(shepards) { shepard in
+                    SoundCardView(sound: shepardsRepo.soundDef(for: shepard))
+                        .contextMenu {
+                            Button("編輯".localized) { sheet = .editShepard(shepard) }
+                            Button("刪除".localized, role: .destructive) {
+                                pendingDelete = .shepard(shepard)
+                            }
+                        }
+                }
                 AddSoundCardView { choosingKind = true }
             }
         }
@@ -96,6 +113,7 @@ struct HomeView: View {
             Button("匯入音檔".localized) { importing = true }
             Button("自訂純音".localized) { sheet = .newTone }
             Button("自訂空音".localized) { sheet = .newDrone }
+            Button("自訂下降音".localized) { sheet = .newShepard }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             guard case .success(let url) = result else { return }
@@ -130,6 +148,14 @@ struct HomeView: View {
                 DroneEditView(drone: nil) { created in
                     save(created, isNew: true)
                 }
+            case .editShepard(let shepard):
+                ShepardEditView(shepard: shepard) { updated in
+                    save(updated, isNew: false)
+                }
+            case .newShepard:
+                ShepardEditView(shepard: nil) { created in
+                    save(created, isNew: true)
+                }
             }
         }
         .confirmationDialog(
@@ -153,6 +179,7 @@ struct HomeView: View {
         customs = repo.listAll()
         tones = tonesRepo.listAll()
         drones = dronesRepo.listAll()
+        shepards = shepardsRepo.listAll()
         repo.kickDownloads()
     }
 
@@ -174,6 +201,15 @@ struct HomeView: View {
         finishSave(id: drone.id)
     }
 
+    private func save(_ shepard: CustomShepard, isNew: Bool) {
+        if isNew {
+            shepardsRepo.add(shepard)
+        } else {
+            shepardsRepo.update(shepard)
+        }
+        finishSave(id: shepard.id)
+    }
+
     private func finishSave(id: String) {
         refresh()
         // Editing a voice that is currently in the mix has to swap the running
@@ -193,6 +229,7 @@ struct HomeView: View {
         case .sound: repo.delete(id: id)
         case .tone: tonesRepo.delete(id: id)
         case .drone: dronesRepo.delete(id: id)
+        case .shepard: shepardsRepo.delete(id: id)
         }
         refresh()
     }

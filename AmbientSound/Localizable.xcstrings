@@ -31,6 +31,16 @@
         }
       }
     },
+    "下降速度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descent Rate"
+          }
+        }
+      }
+    },
     "主音量": {
       "localizations": {
         "en": {
@@ -401,6 +411,16 @@
         }
       }
     },
+    "新增下降音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Descending Tone"
+          }
+        }
+      }
+    },
     "新增空音": {
       "localizations": {
         "en": {
@@ -447,6 +467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ticking Clock"
+          }
+        }
+      }
+    },
+    "最低音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest Note"
           }
         }
       }
@@ -611,6 +641,16 @@
         }
       }
     },
+    "無盡下降": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endless Descent"
+          }
+        }
+      }
+    },
     "由數個微微失諧的泛音疊成，緩慢起伏。": {
       "localizations": {
         "en": {
@@ -761,6 +801,16 @@
         }
       }
     },
+    "編輯下降音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Descending Tone"
+          }
+        }
+      }
+    },
     "編輯空音": {
       "localizations": {
         "en": {
@@ -857,6 +907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Custom"
+          }
+        }
+      }
+    },
+    "自訂下降音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Descending Tone"
           }
         }
       }
@@ -1001,6 +1061,16 @@
         }
       }
     },
+    "降一個八度所需的秒數，越大越不易察覺。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seconds to fall by an octave. Higher values are harder to notice."
+          }
+        }
+      }
+    },
     "雙耳節拍": {
       "localizations": {
         "en": {
@@ -1031,6 +1101,16 @@
         }
       }
     },
+    "音域的底端，往上七個八度。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bottom of the range; it spans seven octaves upward."
+          }
+        }
+      }
+    },
     "音檔過大（上限 %d MB）": {
       "localizations": {
         "en": {
@@ -1057,6 +1137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pitch"
+          }
+        }
+      }
+    },
+    "音高持續下降卻永遠到不了底，因為泛音在無聲處繞回高處。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pitch falls forever without ever arriving: each partial loops back to the top while silent."
           }
         }
       }

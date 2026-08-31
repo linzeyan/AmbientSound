@@ -19,30 +19,6 @@ translation.
 - **Favorites and recents**, optionally synced across devices over iCloud
 - **Background playback** with lock-screen controls, and Siri Shortcuts
 
-## Architecture
-
-Views read published state from stores and call methods on them; stores own the
-state and talk to services; only `AudioEngine` is allowed to import AVFoundation.
-
-```
-Views/        SwiftUI, no audio or persistence knowledge
-Stores/       AudioStore, SettingsStore, FavoritesStore, TimerStore (@MainActor)
-Services/     AudioEngine + the sample generators, CloudSync, SleepTimer
-Storage/      UserDefaults-backed repos, one per record type
-Models/       SoundDef and the Codable records
-```
-
-Two rules worth knowing before changing audio code:
-
-- **`AudioEngine` is the single AVFoundation touchpoint.** Everything else goes
-  through it, and all node mutation is serialized on its own queue.
-- **Render blocks run on the audio thread**, so they may not allocate, lock, or
-  call into the runtime. `Float.random(in:)` is out — it calls `arc4random`.
-  See `SampleGenerator` and its conformers.
-
-Sound identity is a stable string id (`SoundDef.id`), persisted by favorites,
-recents and saved mixes — so ids must never change across releases.
-
 ## Getting started
 
 `AmbientSound.xcodeproj` is generated from [project.yml](project.yml) via

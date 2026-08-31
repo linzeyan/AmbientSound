@@ -119,6 +119,13 @@ final class AudioStore: ObservableObject {
         isPreviewingTone = true
     }
 
+    func previewShepard(_ shepard: CustomShepard) {
+        let def = SoundDef(id: Self.previewId, name: shepard.name, type: .shepard,
+                           fileName: nil, glyph: shepard.glyph, shepard: shepard)
+        engine.playTrack(def, volume: AudioEngine.droneDefaultVolume, fadeInSec: 0.2)
+        isPreviewingTone = true
+    }
+
     func stopTonePreview() {
         guard isPreviewingTone else { return }
         engine.stopTrack(Self.previewId, fadeSec: 0.2)

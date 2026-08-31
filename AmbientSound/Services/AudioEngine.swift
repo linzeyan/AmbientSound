@@ -17,14 +17,15 @@ final class AudioEngine {
     static let fadeInSec: TimeInterval = 1.0
     static let fadeOutSec: TimeInterval = 0.5
 
-    /// A pad spreads its energy over five partials, so it needs less taming
-    /// than a bare sine but more than broadband noise.
+    /// A stack of partials spreads its energy out, so it needs less taming
+    /// than a bare sine but more than broadband noise. Shared by the pad and
+    /// the descending tone, which are both built that way.
     static let droneDefaultVolume: Float = 0.5
 
     static func defaultVolume(for type: SoundType) -> Float {
         switch type {
         case .tone: return toneDefaultVolume
-        case .drone: return droneDefaultVolume
+        case .drone, .shepard: return droneDefaultVolume
         case .file, .synth: return defaultVolume
         }
     }
@@ -393,6 +394,10 @@ final class AudioEngine {
             return sourceNode(DroneGenerator(drone: drone, sampleRate: format.sampleRate),
                               format: format)
         }
+        if sound.type == .shepard, let shepard = sound.shepard {
+            return sourceNode(ShepardGenerator(shepard: shepard, sampleRate: format.sampleRate),
+                              format: format)
+        }
         return nil
     }
 
@@ -438,7 +443,7 @@ final class AudioEngine {
             return loadFileBuffer(url: url)
         case .synth:
             return NoiseBuffer.make(soundId: sound.id, duration: 6.0)
-        case .tone, .drone:
+        case .tone, .drone, .shepard:
             // Routed to a source node by startTrackLocked; never buffered.
             return nil
         }
