@@ -5,6 +5,9 @@ enum SoundType: String, Codable {
     case synth
     /// User-defined tone synthesized live from `SoundDef.tone`.
     case tone
+    /// Ambient pad synthesized live from `SoundDef.drone`. The builtin card
+    /// uses this type too, carrying the untuned defaults.
+    case drone
 }
 
 /// Mirrors moonseal's SoundDef: a stable string id is the identity used by
@@ -23,6 +26,12 @@ struct SoundDef: Identifiable, Equatable {
     var fileURL: URL? = nil
     /// Synthesis parameters for `.tone` sounds; nil for every other type.
     var tone: CustomTone? = nil
+    /// Synthesis parameters for `.drone` sounds; nil for every other type.
+    var drone: CustomDrone? = nil
+
+    /// The drone renders through a source node rather than the noise buffers
+    /// the other `.synth` sounds use, so the engine has to recognise it.
+    static let droneId = "drone"
 
     static let builtin: [SoundDef] = [
         SoundDef(id: "ocean", name: "海浪", type: .file, fileName: "ocean", glyph: "海"),
@@ -42,6 +51,8 @@ struct SoundDef: Identifiable, Equatable {
         SoundDef(id: "white", name: "白噪音", type: .synth, fileName: nil, glyph: "白"),
         SoundDef(id: "pink", name: "粉紅噪音", type: .synth, fileName: nil, glyph: "粉"),
         SoundDef(id: "brown", name: "棕色噪音", type: .synth, fileName: nil, glyph: "棕"),
+        SoundDef(id: droneId, name: "空音", type: .drone, fileName: nil, glyph: "空",
+                 drone: CustomDrone.builtin),
     ]
 
     private static let index = Dictionary(uniqueKeysWithValues: builtin.map { ($0.id, $0) })

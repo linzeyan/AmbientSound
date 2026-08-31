@@ -110,6 +110,15 @@ final class AudioStore: ObservableObject {
         isPreviewingTone = true
     }
 
+    /// Same reserved slot as previewTone — only one editor sheet can be open,
+    /// so the two can never need it at once.
+    func previewDrone(_ drone: CustomDrone) {
+        let def = SoundDef(id: Self.previewId, name: drone.name, type: .drone,
+                           fileName: nil, glyph: drone.glyph, drone: drone)
+        engine.playTrack(def, volume: AudioEngine.droneDefaultVolume, fadeInSec: 0.2)
+        isPreviewingTone = true
+    }
+
     func stopTonePreview() {
         guard isPreviewingTone else { return }
         engine.stopTrack(Self.previewId, fadeSec: 0.2)

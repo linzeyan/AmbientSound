@@ -17,8 +17,16 @@ final class AudioEngine {
     static let fadeInSec: TimeInterval = 1.0
     static let fadeOutSec: TimeInterval = 0.5
 
+    /// A pad spreads its energy over five partials, so it needs less taming
+    /// than a bare sine but more than broadband noise.
+    static let droneDefaultVolume: Float = 0.5
+
     static func defaultVolume(for type: SoundType) -> Float {
-        type == .tone ? toneDefaultVolume : defaultVolume
+        switch type {
+        case .tone: return toneDefaultVolume
+        case .drone: return droneDefaultVolume
+        case .file, .synth: return defaultVolume
+        }
     }
 
     /// Serializes all engine/node mutations; AVAudioEngine is not thread-safe.
@@ -162,17 +170,14 @@ final class AudioEngine {
 
         let node: AVAudioNode & AVAudioMixing
         let format: AVAudioFormat
-        // Only buffered sounds carry one; a tone renders straight into the
-        // output and has nothing to schedule.
+        // Only buffered sounds carry one; a generated sound renders straight
+        // into the output and has nothing to schedule.
         var buffer: AVAudioPCMBuffer?
 
-        if sound.type == .tone, let tone = sound.tone {
-            guard let toneFormat = makeToneFormat() else {
-                reportError("無法載入音效：%@".localized(sound.name.localized))
-                return
-            }
-            format = toneFormat
-            node = makeToneNode(tone, format: toneFormat)
+        if let synthFormat = makeSynthFormat(),
+           let source = makeSourceNode(for: sound, format: synthFormat) {
+            format = synthFormat
+            node = source
         } else {
             guard let loaded = loadBuffer(for: sound) else {
                 reportError("無法載入音效：%@".localized(sound.name.localized))
@@ -273,26 +278,46 @@ final class AudioEngine {
         DispatchQueue.main.async { self.onError?(message) }
     }
 
-    // MARK: - Tone synthesis
+    // MARK: - Synthesis
 
-    /// Stereo at the session's own rate, so the engine never has to resample a
-    /// pure sine (resampling a single partial is exactly where interpolation
-    /// artefacts are audible).
-    private func makeToneFormat() -> AVAudioFormat? {
+    /// Stereo at the session's own rate, so the engine never has to resample
+    /// what we generate. It matters most for a tone — resampling a single
+    /// partial is exactly where interpolation artefacts are audible.
+    private func makeSynthFormat() -> AVAudioFormat? {
         let rate = AVAudioSession.sharedInstance().sampleRate
         return AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 44_100, channels: 2)
     }
 
-    /// Tones are synthesized live rather than looped from a buffer: a sine
-    /// whose period does not divide the buffer length clicks at every seam,
-    /// and a binaural pair would need a buffer spanning the least common
-    /// multiple of both channels' periods. A source node keeps phase
-    /// continuous by construction and holds no PCM at all.
+    /// nil for anything that is not generated, which sends the caller to the
+    /// buffer path. Sine-based sounds are synthesized rather than looped: a
+    /// sine whose period does not divide the buffer length clicks at every
+    /// seam, and a binaural pair would need a buffer spanning the least common
+    /// multiple of both channels' periods.
+    private func makeSourceNode(for sound: SoundDef, format: AVAudioFormat) -> AVAudioSourceNode? {
+        if sound.type == .tone, let tone = sound.tone {
+            return sourceNode(ToneGenerator(tone: tone, sampleRate: format.sampleRate),
+                              format: format)
+        }
+        if sound.type == .drone, let drone = sound.drone {
+            return sourceNode(DroneGenerator(drone: drone, sampleRate: format.sampleRate),
+                              format: format)
+        }
+        return nil
+    }
+
+    /// Wraps a generator in a render block.
     ///
-    /// The block runs on the real-time audio thread, so it allocates nothing,
-    /// locks nothing, and touches only the captured generator.
-    private func makeToneNode(_ tone: CustomTone, format: AVAudioFormat) -> AVAudioSourceNode {
-        var generator = ToneGenerator(tone: tone, sampleRate: format.sampleRate)
+    /// Generic rather than taking `any SampleGenerator`: specialization keeps
+    /// `nextFrame()` a static call, where an existential would put a witness
+    /// lookup — and possibly ARC — in the audio thread's inner loop.
+    ///
+    /// The block allocates nothing, locks nothing, and touches only the
+    /// captured generator.
+    private func sourceNode<Generator: SampleGenerator>(
+        _ generator: Generator,
+        format: AVAudioFormat
+    ) -> AVAudioSourceNode {
+        var generator = generator
         return AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList in
             let channels = UnsafeMutableAudioBufferListPointer(audioBufferList)
             guard channels.count >= 2,
@@ -322,7 +347,7 @@ final class AudioEngine {
             return loadFileBuffer(url: url)
         case .synth:
             return makeNoiseBuffer(soundId: sound.id, duration: 6.0)
-        case .tone:
+        case .tone, .drone:
             // Routed to a source node by startTrackLocked; never buffered.
             return nil
         }

@@ -88,6 +88,13 @@ final class CloudSync {
             .filter { seen.insert($0.id).inserted }
     }
 
+    static func mergeCustomDrones(_ a: [CustomDrone], _ b: [CustomDrone]) -> [CustomDrone] {
+        var seen = Set<String>()
+        return (a + b)
+            .sorted { $0.createdAt < $1.createdAt }
+            .filter { seen.insert($0.id).inserted }
+    }
+
     /// Newest edit wins per mix id, so a rename/re-balance made on one
     /// device survives the enable-time union.
     static func mergeMixes(_ a: [SavedMix], _ b: [SavedMix]) -> [SavedMix] {
@@ -104,6 +111,7 @@ final class CloudSync {
         mergeKey(RecentsRepo.storageKey, [RecentEntry].self, Self.mergeRecents)
         mergeKey(CustomSoundsRepo.storageKey, [CustomSound].self, Self.mergeCustomSounds)
         mergeKey(CustomTonesRepo.storageKey, [CustomTone].self, Self.mergeCustomTones)
+        mergeKey(CustomDronesRepo.storageKey, [CustomDrone].self, Self.mergeCustomDrones)
         mergeKey(MixesRepo.storageKey, [SavedMix].self, Self.mergeMixes)
         cloud.synchronize()
     }
@@ -169,6 +177,7 @@ final class CloudSync {
         RecentsRepo.storageKey,
         CustomSoundsRepo.storageKey,
         CustomTonesRepo.storageKey,
+        CustomDronesRepo.storageKey,
         MixesRepo.storageKey,
     ]
 }

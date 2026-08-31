@@ -61,6 +61,16 @@
         }
       }
     },
+    "低沉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
     "停止": {
       "localizations": {
         "en": {
@@ -221,6 +231,16 @@
         }
       }
     },
+    "基頻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Root"
+          }
+        }
+      }
+    },
     "壁爐": {
       "localizations": {
         "en": {
@@ -311,6 +331,16 @@
         }
       }
     },
+    "手機喇叭放不出這麼低的基頻，但泛音仍聽得到。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone speakers cannot reproduce a root this low, but its partials still come through."
+          }
+        }
+      }
+    },
     "手機喇叭放不出這麼低的頻率，請使用耳機。": {
       "localizations": {
         "en": {
@@ -371,6 +401,16 @@
         }
       }
     },
+    "新增空音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Drone"
+          }
+        }
+      }
+    },
     "新增純音": {
       "localizations": {
         "en": {
@@ -387,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Sound"
+          }
+        }
+      }
+    },
+    "明亮": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright"
           }
         }
       }
@@ -437,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The file is not playable audio"
+          }
+        }
+      }
+    },
+    "泛音兩兩失諧產生的緩慢起伏，數字是最低泛音起伏一次的秒數。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detuning between partials makes the sound swell; this is how many seconds one swell of the lowest partial takes."
           }
         }
       }
@@ -551,6 +611,16 @@
         }
       }
     },
+    "由數個微微失諧的泛音疊成，緩慢起伏。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A stack of slightly detuned partials, swelling slowly."
+          }
+        }
+      }
+    },
     "白噪音": {
       "localizations": {
         "en": {
@@ -587,6 +657,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zen Bell"
+          }
+        }
+      }
+    },
+    "秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        }
+      }
+    },
+    "空音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drone"
           }
         }
       }
@@ -661,6 +751,16 @@
         }
       }
     },
+    "編輯空音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Drone"
+          }
+        }
+      }
+    },
     "編輯純音": {
       "localizations": {
         "en": {
@@ -731,6 +831,16 @@
         }
       }
     },
+    "自訂空音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom drone"
+          }
+        }
+      }
+    },
     "自訂純音": {
       "localizations": {
         "en": {
@@ -797,6 +907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "起伏週期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drift period"
           }
         }
       }
@@ -887,6 +1007,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Audio file too large (limit: %d MB)"
+          }
+        }
+      }
+    },
+    "音色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timbre"
+          }
+        }
+      }
+    },
+    "音高": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitch"
           }
         }
       }

@@ -10,7 +10,7 @@ import Foundation
 /// Every method runs on the real-time audio thread: no allocation, no locks,
 /// no ARC traffic. The struct holds only Doubles, so a mutating call is a few
 /// register operations.
-struct ToneGenerator {
+struct ToneGenerator: SampleGenerator {
     private let leftStep: Double
     private let rightStep: Double
     /// Radians-free: the gate phase runs 0..<1 over one beat period. Zero

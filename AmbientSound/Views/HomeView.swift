@@ -8,26 +8,32 @@ struct HomeView: View {
     private let columns = [GridItem(.adaptive(minimum: 140), spacing: 16)]
     private let repo = CustomSoundsRepo()
     private let tonesRepo = CustomTonesRepo()
+    private let dronesRepo = CustomDronesRepo()
 
     @State private var customs: [CustomSound] = []
     @State private var tones: [CustomTone] = []
+    @State private var drones: [CustomDrone] = []
     @State private var importing = false
     @State private var choosingKind = false
     @State private var sheet: ActiveSheet?
     @State private var pendingDelete: DeleteTarget?
 
-    /// One sheet state instead of three `.sheet(item:)` modifiers, which are
+    /// One sheet state instead of several `.sheet(item:)` modifiers, which are
     /// unreliable when stacked on a single view.
     private enum ActiveSheet: Identifiable {
         case editSound(CustomSound)
         case editTone(CustomTone)
         case newTone
+        case editDrone(CustomDrone)
+        case newDrone
 
         var id: String {
             switch self {
             case .editSound(let sound): return "sound-\(sound.id)"
             case .editTone(let tone): return "tone-\(tone.id)"
             case .newTone: return "new-tone"
+            case .editDrone(let drone): return "drone-\(drone.id)"
+            case .newDrone: return "new-drone"
             }
         }
     }
@@ -35,11 +41,13 @@ struct HomeView: View {
     private enum DeleteTarget: Identifiable {
         case sound(CustomSound)
         case tone(CustomTone)
+        case drone(CustomDrone)
 
         var id: String {
             switch self {
             case .sound(let sound): return sound.id
             case .tone(let tone): return tone.id
+            case .drone(let drone): return drone.id
             }
         }
     }
@@ -68,6 +76,15 @@ struct HomeView: View {
                             }
                         }
                 }
+                ForEach(drones) { drone in
+                    SoundCardView(sound: dronesRepo.soundDef(for: drone))
+                        .contextMenu {
+                            Button("編輯".localized) { sheet = .editDrone(drone) }
+                            Button("刪除".localized, role: .destructive) {
+                                pendingDelete = .drone(drone)
+                            }
+                        }
+                }
                 AddSoundCardView { choosingKind = true }
             }
         }
@@ -78,6 +95,7 @@ struct HomeView: View {
         .confirmationDialog("新增聲音".localized, isPresented: $choosingKind, titleVisibility: .visible) {
             Button("匯入音檔".localized) { importing = true }
             Button("自訂純音".localized) { sheet = .newTone }
+            Button("自訂空音".localized) { sheet = .newDrone }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             guard case .success(let url) = result else { return }
@@ -104,6 +122,14 @@ struct HomeView: View {
                 ToneEditView(tone: nil) { created in
                     save(created, isNew: true)
                 }
+            case .editDrone(let drone):
+                DroneEditView(drone: drone) { updated in
+                    save(updated, isNew: false)
+                }
+            case .newDrone:
+                DroneEditView(drone: nil) { created in
+                    save(created, isNew: true)
+                }
             }
         }
         .confirmationDialog(
@@ -126,6 +152,7 @@ struct HomeView: View {
     private func refresh() {
         customs = repo.listAll()
         tones = tonesRepo.listAll()
+        drones = dronesRepo.listAll()
         repo.kickDownloads()
     }
 
@@ -135,10 +162,23 @@ struct HomeView: View {
         } else {
             tonesRepo.update(tone)
         }
+        finishSave(id: tone.id)
+    }
+
+    private func save(_ drone: CustomDrone, isNew: Bool) {
+        if isNew {
+            dronesRepo.add(drone)
+        } else {
+            dronesRepo.update(drone)
+        }
+        finishSave(id: drone.id)
+    }
+
+    private func finishSave(id: String) {
         refresh()
-        // Editing a tone that is currently in the mix has to swap the running
+        // Editing a voice that is currently in the mix has to swap the running
         // node; the store handles the stop/start handoff.
-        audioStore.restartIfPlaying(tone.id)
+        audioStore.restartIfPlaying(id)
     }
 
     private func delete(_ target: DeleteTarget) {
@@ -152,6 +192,7 @@ struct HomeView: View {
         switch target {
         case .sound: repo.delete(id: id)
         case .tone: tonesRepo.delete(id: id)
+        case .drone: dronesRepo.delete(id: id)
         }
         refresh()
     }

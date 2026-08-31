@@ -5,16 +5,16 @@ import XCTest
 /// Ids are persisted in favorites/recents/stories, so they must stay stable.
 final class SoundDefTests: XCTestCase {
 
-    func testExposesSeventeenSoundDefinitions() {
-        XCTAssertEqual(SoundDef.builtin.count, 17)
+    func testExposesEighteenSoundDefinitions() {
+        XCTAssertEqual(SoundDef.builtin.count, 18)
     }
 
     func testHasAllExpectedSoundIds() {
         let ids = SoundDef.builtin.map(\.id).sorted()
         XCTAssertEqual(ids, [
             "birds", "book-page", "brown", "clock", "crickets", "dripping-water",
-            "fireplace", "hair-dryer", "keyboard", "ocean", "pink", "rain",
-            "stream", "thunder", "white", "wind", "zen-bell",
+            "drone", "fireplace", "hair-dryer", "keyboard", "ocean", "pink",
+            "rain", "stream", "thunder", "white", "wind", "zen-bell",
         ])
     }
 
