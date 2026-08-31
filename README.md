@@ -1,72 +1,69 @@
-# Ambient Sound iOS App
+# Ambient Sound
 
-An iOS application that provides ambient sound playback with features similar to the web-based white noise app.
+An iOS ambient-sound mixer: play several sounds at once, tune each one's level,
+and fall asleep to it. Authored in Traditional Chinese with an English
+translation.
 
 ## Features
 
-- 8 ambient sounds (ocean, rain, fireplace, wind, birds, stream, thunder, white noise)
-- Multi-track mixing - play multiple sounds simultaneously with individual volume control
-- Sleep timer - set timer to automatically stop playback
-- Favorites system - save favorite sound combinations
-- Background playback - continue playing sounds when app is in background
-- Audio session management - proper iOS audio handling for background playback
-- Settings view - customize app preferences
-- Visual feedback - clear playback state indicators
+- **17 builtin sounds** — 14 bundled recordings (ocean, rain, fireplace, wind,
+  birds, stream, thunder, crickets, dripping water, zen bell, clock, book page,
+  keyboard, hair dryer) plus white/pink/brown noise generated at runtime
+- **Custom sounds** — import your own audio file, or synthesize one:
+  - **Tones** — pure, binaural, or isochronic, at any frequency you enter
+  - **Drones** — an ambient pad, tunable by root note, drift and timbre
+- **Multi-track mixing** with a per-sound volume slider and a master level
+- **Spatial motion** — an optional slow orbit of each voice around the listener
+- **Saved mixes** — name a combination and bring it back in one tap
+- **Sleep timer** with a fade-out, plus a default length you set once
+- **Favorites and recents**, optionally synced across devices over iCloud
+- **Background playback** with lock-screen controls, and Siri Shortcuts
 
 ## Architecture
 
-The app follows a clean architecture pattern with separation of concerns:
+Views read published state from stores and call methods on them; stores own the
+state and talk to services; only `AudioEngine` is allowed to import AVFoundation.
 
-### Models
-- `Sound` - Represents individual ambient sounds
-- `SoundGroup` - Groups of sounds for favorites
-- `PlaybackState` - Playback state enumeration
+```
+Views/        SwiftUI, no audio or persistence knowledge
+Stores/       AudioStore, SettingsStore, FavoritesStore, TimerStore (@MainActor)
+Services/     AudioEngine + the sample generators, CloudSync, SleepTimer
+Storage/      UserDefaults-backed repos, one per record type
+Models/       SoundDef and the Codable records
+```
 
-### Services
-- `AudioManager` - Core audio management using AVAudioEngine
-- `PlaybackManager` - Playback state and timer management
-- `FavoritesManager` - Favorites persistence using UserDefaults
+Two rules worth knowing before changing audio code:
 
-### Views
-- SwiftUI views for the user interface
-- Sound cards with play/pause and volume controls
-- Timer controls
-- Favorites management
-- Settings view
+- **`AudioEngine` is the single AVFoundation touchpoint.** Everything else goes
+  through it, and all node mutation is serialized on its own queue.
+- **Render blocks run on the audio thread**, so they may not allocate, lock, or
+  call into the runtime. `Float.random(in:)` is out — it calls `arc4random`.
+  See `SampleGenerator` and its conformers.
 
-### ViewModels
-- `SoundViewModel` - ViewModel for individual sounds
-- `TimerViewModel` - ViewModel for timer functionality
+Sound identity is a stable string id (`SoundDef.id`), persisted by favorites,
+recents and saved mixes — so ids must never change across releases.
 
-### Utilities
-- `AudioSessionManager` - Audio session management
-- `Constants` - App constants
+## Getting started
 
-## Implementation Status
-
-See [docs/status.md](docs/status.md) for current implementation progress.
-
-## Getting Started
-
-The Xcode project (`AmbientSound.xcodeproj`) is generated from [project.yml](project.yml) via [xcodegen](https://github.com/yonaskolb/XcodeGen) — don't edit the `.xcodeproj` directly, edit `project.yml` and regenerate.
+`AmbientSound.xcodeproj` is generated from [project.yml](project.yml) via
+[xcodegen](https://github.com/yonaskolb/XcodeGen) and is not committed. Edit
+`project.yml`, then regenerate.
 
 ```sh
 make setup   # install xcodegen (if needed) + generate the project — run this first
 make build   # build for the iOS Simulator
 make test    # run the unit test suite (boots a simulator if none is running)
-make run     # build, install, and launch the app on a simulator
+make run     # build, install, and launch on the iPhone and iPad simulators
 ```
 
-Or open `AmbientSound.xcodeproj` in Xcode after running `make generate`.
-
-Before shipping, add actual sound files (`ocean.mp3`, `rain.mp3`, etc.) to the `AmbientSound` target — the app currently has no bundled audio.
+`make help` lists the rest, including the signed release/archive targets.
 
 ## Requirements
 
-- iOS 16.0+ (matches `project.yml`'s deployment target)
+- iOS 16.0+
 - Xcode 15+
 - [xcodegen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 
 ## License
 
-This project is licensed under the MIT License.
+MIT.
