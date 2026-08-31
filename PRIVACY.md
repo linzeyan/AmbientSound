@@ -1,6 +1,6 @@
 # AmbientSound — Privacy Policy
 
-_Last updated: 18 July 2026_
+_Last updated: 31 August 2026_
 
 AmbientSound ("the app") is a white noise and ambient sound player for relaxation, sleep, and focus. It is **not affiliated with any third-party service**.
 
@@ -20,11 +20,12 @@ The app stores only the following locally on your device:
 - **Recently played**: The last 20 sounds you played (via `UserDefaults`)
 - **Saved mixes**: Named mixer combinations and their per-sound volumes (via `UserDefaults`)
 - **Your imported sounds**: Audio files you add yourself, plus their card name/glyph, stored in the app's private container
-- **Settings**: App preferences such as master volume, fade duration, timer, appearance, and language (via `UserDefaults`)
+- **Your synthesized sounds**: The settings for tones, pads and descending tones you create — frequencies, rates and the card's name/glyph. These are numbers, not recordings; the app generates the audio from them as it plays (via `UserDefaults`)
+- **Settings**: App preferences such as master volume, fade duration, timer, spatial motion, appearance, and language (via `UserDefaults`)
 
 ## iCloud Sync (optional, off by default)
 
-If you enable **iCloud Sync** in Settings, favorites, recently played, saved mixes, and your imported sounds are synced across your devices through **Apple iCloud** (iCloud Key-Value Store and the app's iCloud Drive container). This data lives in **your personal iCloud account**; the developer has no server and no access to it. Turning sync off keeps all data on the device. Apple's handling of iCloud data is governed by [Apple's Privacy Policy](https://www.apple.com/legal/privacy/).
+If you enable **iCloud Sync** in Settings, favorites, recently played, saved mixes, your imported sounds and your synthesized sounds are synced across your devices through **Apple iCloud** (iCloud Key-Value Store and the app's iCloud Drive container). App preferences are not synced; they stay on each device. This data lives in **your personal iCloud account**; the developer has no server and no access to it. Turning sync off keeps all data on the device. Apple's handling of iCloud data is governed by [Apple's Privacy Policy](https://www.apple.com/legal/privacy/).
 
 With sync off, no data ever leaves your device.
 
