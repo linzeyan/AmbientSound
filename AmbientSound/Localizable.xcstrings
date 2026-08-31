@@ -291,6 +291,16 @@
         }
       }
     },
+    "常用頻率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Common frequencies"
+          }
+        }
+      }
+    },
     "我的": {
       "localizations": {
         "en": {
@@ -697,6 +707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sounds"
+          }
+        }
+      }
+    },
+    "腦波頻段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EEG bands"
           }
         }
       }

@@ -116,7 +116,9 @@ struct ToneEditView: View {
             range: CustomTone.carrierRange,
             field: .carrier,
             focus: $focusedField,
-            hint: carrierHz < 150 ? "手機喇叭放不出這麼低的頻率，請使用耳機。" : nil
+            hint: carrierHz < 150 ? "手機喇叭放不出這麼低的頻率，請使用耳機。" : nil,
+            presetsTitle: "常用頻率",
+            presets: TonePreset.carriers
         )
     }
 
@@ -127,7 +129,9 @@ struct ToneEditView: View {
             range: CustomTone.beatRange,
             field: .beat,
             focus: $focusedField,
-            hint: nil
+            hint: nil,
+            presetsTitle: "腦波頻段",
+            presets: TonePreset.beats
         )
     }
 
@@ -230,6 +234,8 @@ private struct FrequencyField: View {
     let field: ToneEditView.Field
     var focus: FocusState<ToneEditView.Field?>.Binding
     let hint: String?
+    let presetsTitle: String
+    let presets: [TonePreset]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -262,7 +268,50 @@ private struct FrequencyField: View {
                     .foregroundColor(Theme.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            presetRow
         }
+    }
+
+    /// Horizontal chips. The row scrolls rather than wrapping so it stays one
+    /// line tall regardless of how many presets a list holds.
+    private var presetRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(presetsTitle.localized)
+                .font(Theme.serif(11))
+                .foregroundColor(Theme.textDim)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(presets) { preset in
+                        presetChip(preset)
+                    }
+                }
+                .padding(.horizontal, 1) // keeps the selected outline from clipping
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private func presetChip(_ preset: TonePreset) -> some View {
+        // Tolerance rather than equality: the slider quantizes to one decimal,
+        // so an exactly-typed 528 and a dragged 528.0 must both read as active.
+        let active = abs(value - preset.hertz) < 0.05
+        return Button {
+            value = preset.hertz
+        } label: {
+            Text(preset.label)
+                .font(Theme.serif(13))
+                .foregroundColor(active ? .white : Theme.text)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(active ? Theme.accent : Theme.bgElevated)
+                .clipShape(Capsule())
+                .overlay(
+                    Capsule().stroke(active ? .clear : Theme.hairline, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     /// Maps the range onto 0…1 logarithmically, clamping on the way in so a
