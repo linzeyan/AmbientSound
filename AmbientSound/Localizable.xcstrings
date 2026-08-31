@@ -671,6 +671,16 @@
         }
       }
     },
+    "空間環繞": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spatial Motion"
+          }
+        }
+      }
+    },
     "空音": {
       "localizations": {
         "en": {
@@ -791,6 +801,16 @@
         }
       }
     },
+    "繞行一圈 %d 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d s per circle"
+          }
+        }
+      }
+    },
     "翻書": {
       "localizations": {
         "en": {
@@ -807,6 +827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sounds"
+          }
+        }
+      }
+    },
+    "聲音緩慢繞行左右，戴耳機最明顯": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sounds drift slowly from side to side; clearest with headphones"
           }
         }
       }

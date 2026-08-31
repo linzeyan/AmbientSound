@@ -42,6 +42,8 @@ final class AudioEngine {
         /// places that must schedule or stop a buffer downcast.
         let node: AVAudioNode & AVAudioMixing
         var rampGeneration = 0
+        /// nil for voices that must stay put; see `makeOrbit(for:)`.
+        var orbit: SpatialOrbit?
     }
     private var tracks: [String: Track] = [:]
 
@@ -201,8 +203,9 @@ final class AudioEngine {
             player.scheduleBuffer(buffer, at: nil, options: .loops)
             player.play()
         }
-        tracks[sound.id] = Track(node: node)
+        tracks[sound.id] = Track(node: node, orbit: Self.makeOrbit(for: sound))
         ramp(sound.id, to: volume, duration: fadeInSec)
+        updateSpatialMotionLocked()
     }
 
     private func stopTrackLocked(_ id: String,
@@ -218,6 +221,7 @@ final class AudioEngine {
             (track.node as? AVAudioPlayerNode)?.stop()
             engine.detach(track.node)
             stopEngineIfIdle()
+            updateSpatialMotionLocked()
             completion.map { DispatchQueue.main.async(execute: $0) }
         }
     }
@@ -276,6 +280,93 @@ final class AudioEngine {
 
     private func reportError(_ message: String) {
         DispatchQueue.main.async { self.onError?(message) }
+    }
+
+    // MARK: - Spatial motion
+
+    /// How far off-centre a voice swings. A mixer pans a *stereo* input as a
+    /// balance — it attenuates the far channel and leaves the near one at
+    /// unity — so 1.0 empties one ear completely. 0.8 is unmistakable movement
+    /// that still leaves something on both sides.
+    private static let spatialFullDepth: Float = 0.8
+    /// The volume ramp's step rate, already proven inaudible as steps.
+    private static let spatialTickHz = 30.0
+    /// Seconds to reach full depth when switched on, and to return to centre
+    /// when switched off. Pan is a gain on both channels, so snapping it would
+    /// be as audible as a jump in volume.
+    private static let spatialEaseSeconds = 2.0
+
+    private var spatialEnabled = false
+    private var spatialPeriod = AppSettings.defaultSpatialPeriodSec
+    /// Eased toward full depth or back to zero; never the target itself.
+    private var spatialDepth: Float = 0
+    private var spatialTimer: DispatchSourceTimer?
+
+    /// Tracks feed `masterMixer` rather than the engine's own main mixer, and
+    /// that is what makes panning work at all: a mixing property written to a
+    /// node wired straight to `mainMixerNode` is dropped until the engine
+    /// starts, because the destination bus does not exist before then.
+    func setSpatialMotion(enabled: Bool, periodSec: TimeInterval) {
+        queue.async { [self] in
+            spatialEnabled = enabled
+            spatialPeriod = max(1, periodSec)
+            updateSpatialMotionLocked()
+        }
+    }
+
+    /// Binaural tones never move: the effect works by tilting the balance
+    /// between the ears, and a binaural beat *is* the difference between what
+    /// each ear receives — panning one carrier down would thin the beat and
+    /// then take it away. Every generated tone is held still rather than only
+    /// the binaural mode, which keeps the rule from depending on a setting the
+    /// user can change under a playing track.
+    private static func makeOrbit(for sound: SoundDef) -> SpatialOrbit? {
+        sound.type == .tone ? nil : SpatialOrbit(id: sound.id)
+    }
+
+    /// The timer only runs while something can actually move. With no tracks
+    /// there is nothing to pan, and once the effect is off *and* the motion
+    /// has eased back to centre there is nothing left to write.
+    private func updateSpatialMotionLocked() {
+        guard !tracks.isEmpty && (spatialEnabled || spatialDepth > 0) else {
+            spatialTimer?.cancel()
+            spatialTimer = nil
+            // Silence hides the reset, so the next play starts from centre
+            // instead of inheriting a stale offset.
+            if tracks.isEmpty && !spatialEnabled {
+                spatialDepth = 0
+            }
+            return
+        }
+        guard spatialTimer == nil else { return }
+
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now(), repeating: 1 / Self.spatialTickHz)
+        timer.setEventHandler { [weak self] in self?.spatialTick() }
+        timer.resume()
+        spatialTimer = timer
+    }
+
+    private func spatialTick() {
+        let step = 1 / Self.spatialTickHz
+        let target: Float = spatialEnabled ? Self.spatialFullDepth : 0
+        let ease = Float(step / Self.spatialEaseSeconds) * Self.spatialFullDepth
+        spatialDepth = spatialDepth < target
+            ? min(target, spatialDepth + ease)
+            : max(target, spatialDepth - ease)
+
+        for (id, var track) in tracks {
+            guard var orbit = track.orbit else { continue }
+            track.node.pan = orbit.advance(seconds: step,
+                                           period: spatialPeriod,
+                                           depth: spatialDepth)
+            track.orbit = orbit
+            tracks[id] = track
+        }
+
+        if !spatialEnabled && spatialDepth == 0 {
+            updateSpatialMotionLocked()
+        }
     }
 
     // MARK: - Synthesis
@@ -346,7 +437,7 @@ final class AudioEngine {
             }
             return loadFileBuffer(url: url)
         case .synth:
-            return makeNoiseBuffer(soundId: sound.id, duration: 6.0)
+            return NoiseBuffer.make(soundId: sound.id, duration: 6.0)
         case .tone, .drone:
             // Routed to a source node by startTrackLocked; never buffered.
             return nil
@@ -365,55 +456,5 @@ final class AudioEngine {
         } catch {
             return nil
         }
-    }
-
-    /// Synth noise colors: white (flat), pink (-3 dB/oct, Paul Kellet filter),
-    /// brown (integrated white). Pink/brown are correlated signals, so the
-    /// buffer is longer than white needs and the loop seam is crossfaded to
-    /// avoid a click every pass.
-    private func makeNoiseBuffer(soundId: String, duration: TimeInterval) -> AVAudioPCMBuffer? {
-        let sampleRate = 44_100.0
-        let frameCount = AVAudioFrameCount(duration * sampleRate)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount) else {
-            return nil
-        }
-        buffer.frameLength = frameCount
-        let frames = Int(frameCount)
-        // Uncorrelated white noise loops cleanly; pink/brown carry state
-        // across samples, so generate an extra tail and crossfade it into the
-        // buffer head — the last generated sample then flows into the blended
-        // head without a step.
-        let seam = soundId == "white" ? 0 : 2048
-        for channel in 0..<Int(format.channelCount) {
-            guard let samples = buffer.floatChannelData?[channel] else { continue }
-            var b0: Float = 0, b1: Float = 0, b2: Float = 0
-            var last: Float = 0
-            func next() -> Float {
-                let white = Float.random(in: -1...1)
-                switch soundId {
-                case "pink":
-                    // Paul Kellet's economy filter; ~0.11 gain keeps peaks < 1.
-                    b0 = 0.99765 * b0 + white * 0.0990460
-                    b1 = 0.96300 * b1 + white * 0.2965164
-                    b2 = 0.57000 * b2 + white * 1.0526913
-                    return (b0 + b1 + b2 + white * 0.1848) * 0.11
-                case "brown":
-                    // Leaky integrator random walk; gain restores audible level.
-                    last = (last + 0.02 * white) / 1.02
-                    return last * 3.5
-                default:
-                    return white
-                }
-            }
-            for frame in 0..<frames {
-                samples[frame] = next()
-            }
-            for i in 0..<seam {
-                let t = Float(i) / Float(seam)
-                samples[i] = next() * (1 - t) + samples[i] * t
-            }
-        }
-        return buffer
     }
 }

@@ -135,6 +135,10 @@ final class AudioStore: ObservableObject {
         engine.setMasterVolume(volume)
     }
 
+    func setSpatialMotion(enabled: Bool, periodSec: TimeInterval) {
+        engine.setSpatialMotion(enabled: enabled, periodSec: periodSec)
+    }
+
     /// Sleep-timer fade: audio ramps to silence but state stays intact until
     /// the timer's final stopAll.
     func masterFadeOut(_ seconds: TimeInterval) {

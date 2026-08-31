@@ -17,6 +17,8 @@ final class SettingsStore: ObservableObject {
         self.cloudSync = cloudSync
         settings = repo.load()
         audioStore.setMasterVolume(settings.masterVolume)
+        audioStore.setSpatialMotion(enabled: settings.spatialMotionEnabled,
+                                    periodSec: settings.spatialPeriodSec)
         L10n.setLanguage(settings.language.localeCode)
         if settings.iCloudSyncEnabled {
             cloudSync?.setEnabled(true)
@@ -36,6 +38,22 @@ final class SettingsStore: ObservableObject {
 
     func setDefaultTimerMin(_ minutes: Int?) {
         settings.defaultTimerMin = minutes
+        repo.save(settings)
+    }
+
+    func setSpatialMotionEnabled(_ on: Bool) {
+        settings.spatialMotionEnabled = on
+        applySpatialMotion()
+    }
+
+    func setSpatialPeriodSec(_ seconds: TimeInterval) {
+        settings.spatialPeriodSec = seconds
+        applySpatialMotion()
+    }
+
+    private func applySpatialMotion() {
+        audioStore.setSpatialMotion(enabled: settings.spatialMotionEnabled,
+                                    periodSec: settings.spatialPeriodSec)
         repo.save(settings)
     }
 

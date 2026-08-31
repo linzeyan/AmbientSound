@@ -35,6 +35,7 @@ struct SettingsView: View {
                     }
 
                     defaultTimerRow
+                    spatialMotionRow
                 }
 
                 section("外觀與語言") {
@@ -93,6 +94,40 @@ struct SettingsView: View {
             if let minutes = settingsStore.settings.defaultTimerMin,
                !Self.timerPresets.contains(minutes) {
                 customTimerOn = true
+            }
+        }
+    }
+
+    /// Slow left-right orbit ("8D"). The period only appears while the effect
+    /// is on, since it means nothing otherwise.
+    private var spatialMotionRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(
+                get: { settingsStore.settings.spatialMotionEnabled },
+                set: { settingsStore.setSpatialMotionEnabled($0) }
+            )) {
+                Text("空間環繞".localized)
+                    .font(Theme.serif(12))
+                    .foregroundColor(Theme.textDim)
+            }
+            .tint(Theme.accent)
+            Text("聲音緩慢繞行左右，戴耳機最明顯".localized)
+                .font(Theme.serif(11))
+                .foregroundColor(Theme.textDim.opacity(0.8))
+
+            if settingsStore.settings.spatialMotionEnabled {
+                Text("繞行一圈 %d 秒".localized(Int(settingsStore.settings.spatialPeriodSec)))
+                    .font(Theme.serif(12))
+                    .foregroundColor(Theme.textDim)
+                Slider(
+                    value: Binding(
+                        get: { settingsStore.settings.spatialPeriodSec },
+                        set: { settingsStore.setSpatialPeriodSec($0) }
+                    ),
+                    in: AppSettings.spatialPeriodRange,
+                    step: 2
+                )
+                .tint(Theme.accent)
             }
         }
     }
