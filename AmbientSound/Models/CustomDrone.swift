@@ -49,10 +49,6 @@ struct CustomDrone: Identifiable, Codable, Equatable {
         if self.name.isEmpty { self.name = generatedName }
     }
 
-    /// The builtin card: the pad before anyone tunes it. Sharing the id with
-    /// `SoundDef.droneId` means the engine needs no special case for it.
-    static let builtin = CustomDrone(id: SoundDef.droneId, name: "空音", glyph: "空")
-
     /// Card title the editor offers until the user types their own.
     var generatedName: String {
         "\(CustomTone.formatHz(rootHz)) Hz \("空音".localized)"

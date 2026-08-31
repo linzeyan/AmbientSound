@@ -44,17 +44,6 @@ final class DroneGeneratorTests: XCTestCase {
         XCTAssertNotEqual(left, right)
     }
 
-    /// The builtin card carries its own parameters, so the engine needs no
-    /// special case for it — and a nil payload would fall through to the
-    /// buffer path and render as white noise.
-    func testBuiltinDroneCarriesItsParameters() {
-        let builtin = SoundDef.byId(SoundDef.droneId)
-
-        XCTAssertEqual(builtin?.type, .drone)
-        XCTAssertEqual(builtin?.drone, CustomDrone.builtin)
-        XCTAssertNil(builtin?.fileName)
-    }
-
     /// Brightness re-balances the partials; it must not double as a volume
     /// control, or the slider would be unusable.
     func testBrightnessDoesNotChangeLoudness() {
