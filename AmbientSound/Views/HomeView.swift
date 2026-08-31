@@ -61,7 +61,9 @@ struct HomeView: View {
     }
 
     var body: some View {
-        PageScaffold(title: "聲音") {
+        PageScaffold(title: "聲音", accessory: {
+            AddSoundButton { choosingKind = true }
+        }) {
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(SoundDef.builtin) { sound in
                     SoundCardView(sound: sound)
@@ -102,7 +104,6 @@ struct HomeView: View {
                             }
                         }
                 }
-                AddSoundCardView { choosingKind = true }
             }
         }
         .onAppear(perform: refresh)
@@ -235,33 +236,28 @@ struct HomeView: View {
     }
 }
 
-/// Dashed "+" card at the end of the grid; opens the audio file picker.
-private struct AddSoundCardView: View {
+/// Opens the "new sound" chooser, from the page header rather than the end of
+/// the grid: the grid grows with every card the user adds, so a control docked
+/// to its end gets steadily further out of reach.
+private struct AddSoundButton: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Color.clear
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    VStack(spacing: 10) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 30))
-                        Text("新增聲音".localized)
-                            .font(Theme.serif(14))
-                    }
-                    .foregroundColor(Theme.textDim)
-                }
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.cornerRadius)
-                        .strokeBorder(
-                            Theme.textDim.opacity(0.5),
-                            style: StrokeStyle(lineWidth: 1, dash: [6, 4])
-                        )
-                )
+            HStack(spacing: 5) {
+                Image(systemName: "plus")
+                    .font(.system(size: 12, weight: .medium))
+                Text("新增聲音".localized)
+                    .font(Theme.serif(13))
+            }
+            .foregroundColor(Theme.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Theme.bgElevated)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("新增聲音".localized)
     }
 }
 

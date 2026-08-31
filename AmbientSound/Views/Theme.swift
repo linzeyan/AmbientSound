@@ -44,10 +44,25 @@ enum Theme {
 
 /// Shared page scaffold: app title header + section title, on the page bg.
 /// Mirrors moonseal's global <header> + per-route <h2>.
-struct PageScaffold<Content: View>: View {
+///
+/// `accessory` sits on the title's baseline, for a page-level action that has
+/// to stay reachable — the whole page scrolls, so anything docked to the
+/// content is only reachable at the bottom of it.
+struct PageScaffold<Content: View, Accessory: View>: View {
     let title: String
-    var hint: String? = nil
-    @ViewBuilder let content: Content
+    var hint: String?
+    let accessory: Accessory
+    let content: Content
+
+    init(title: String,
+         hint: String? = nil,
+         @ViewBuilder accessory: () -> Accessory,
+         @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.hint = hint
+        self.accessory = accessory()
+        self.content = content()
+    }
 
     var body: some View {
         ScrollView {
@@ -59,9 +74,13 @@ struct PageScaffold<Content: View>: View {
                     .foregroundColor(Theme.text.opacity(0.7))
                     .padding(.bottom, 16)
 
-                Text(title.localized)
-                    .font(Theme.serif(22).bold())
-                    .foregroundColor(Theme.text)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title.localized)
+                        .font(Theme.serif(22).bold())
+                        .foregroundColor(Theme.text)
+                    Spacer()
+                    accessory
+                }
 
                 if let hint {
                     Text(hint.localized)
@@ -78,6 +97,13 @@ struct PageScaffold<Content: View>: View {
         // No background here: the ink backdrop is applied once per tab in
         // MainTabView, outside the PlayerBar safeAreaInset — a background at
         // this level resizes (and visibly shifts) whenever the bar toggles.
+    }
+}
+
+/// Most pages have no page-level action, so they keep the two-argument form.
+extension PageScaffold where Accessory == EmptyView {
+    init(title: String, hint: String? = nil, @ViewBuilder content: () -> Content) {
+        self.init(title: title, hint: hint, accessory: { EmptyView() }, content: content)
     }
 }
 
