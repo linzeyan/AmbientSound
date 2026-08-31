@@ -16,7 +16,6 @@ struct HomeView: View {
     @State private var drones: [CustomDrone] = []
     @State private var shepards: [CustomShepard] = []
     @State private var importing = false
-    @State private var choosingKind = false
     @State private var sheet: ActiveSheet?
     @State private var pendingDelete: DeleteTarget?
 
@@ -61,9 +60,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        PageScaffold(title: "聲音", accessory: {
-            AddSoundButton { choosingKind = true }
-        }) {
+        PageScaffold(title: "聲音", accessory: { addButton }) {
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(SoundDef.builtin) { sound in
                     SoundCardView(sound: sound)
@@ -109,12 +106,6 @@ struct HomeView: View {
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: CloudSync.didApplyRemoteChanges)) { _ in
             refresh()
-        }
-        .confirmationDialog("新增聲音".localized, isPresented: $choosingKind, titleVisibility: .visible) {
-            Button("匯入音檔".localized) { importing = true }
-            Button("自訂純音".localized) { sheet = .newTone }
-            Button("自訂空音".localized) { sheet = .newDrone }
-            Button("自訂下降音".localized) { sheet = .newShepard }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             guard case .success(let url) = result else { return }
@@ -172,6 +163,17 @@ struct HomeView: View {
                     delete(target)
                 }
                 pendingDelete = nil
+            }
+        }
+    }
+
+    private var addButton: some View {
+        AddSoundButton { kind in
+            switch kind {
+            case .file: importing = true
+            case .tone: sheet = .newTone
+            case .drone: sheet = .newDrone
+            case .shepard: sheet = .newShepard
             }
         }
     }
@@ -236,28 +238,47 @@ struct HomeView: View {
     }
 }
 
-/// Opens the "new sound" chooser, from the page header rather than the end of
-/// the grid: the grid grows with every card the user adds, so a control docked
-/// to its end gets steadily further out of reach.
+/// What the "+" in the page header can add.
+private enum NewSoundKind: String, CaseIterable, Identifiable {
+    case file, tone, drone, shepard
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .file: return "匯入音檔"
+        case .tone: return "自訂純音"
+        case .drone: return "自訂空音"
+        case .shepard: return "自訂下降音"
+        }
+    }
+}
+
+/// Lives in the page header rather than at the end of the grid: the grid grows
+/// with every card the user adds, so a control docked to its end gets steadily
+/// further out of reach — and that control's whole purpose is adding more.
+///
+/// A `Menu` rather than a `confirmationDialog`, because a dialog is presented
+/// by the view it is attached to and opens away from the button; a menu hangs
+/// off its own label.
 private struct AddSoundButton: View {
-    let action: () -> Void
+    let onSelect: (NewSoundKind) -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .medium))
-                Text("新增聲音".localized)
-                    .font(Theme.serif(13))
+        Menu {
+            ForEach(NewSoundKind.allCases) { kind in
+                Button(kind.label.localized) { onSelect(kind) }
             }
-            .foregroundColor(Theme.text)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Theme.bgElevated)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(Theme.text)
+                .frame(width: 34, height: 34)
+                .background(Theme.bgElevated)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel("新增聲音".localized)
     }
 }
 
