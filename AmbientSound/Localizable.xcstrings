@@ -81,6 +81,16 @@
         }
       }
     },
+    "停止試聽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop preview"
+          }
+        }
+      }
+    },
     "儲存": {
       "localizations": {
         "en": {
@@ -117,6 +127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add to favorites"
+          }
+        }
+      }
+    },
+    "匯入音檔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import audio file"
           }
         }
       }
@@ -191,6 +211,16 @@
         }
       }
     },
+    "單一頻率的正弦波，兩耳相同。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single sine wave, identical in both ears."
+          }
+        }
+      }
+    },
     "壁爐": {
       "localizations": {
         "en": {
@@ -221,12 +251,32 @@
         }
       }
     },
+    "完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
     "尚未播放任何聲音": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing played yet"
+          }
+        }
+      }
+    },
+    "左右耳各差半個節拍，節拍在腦中形成——必須戴耳機。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each ear gets half the beat offset; the beat forms in your head — headphones required."
           }
         }
       }
@@ -247,6 +297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Library"
+          }
+        }
+      }
+    },
+    "手機喇叭放不出這麼低的頻率，請使用耳機。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone speakers cannot reproduce frequencies this low — use headphones."
           }
         }
       }
@@ -301,6 +361,16 @@
         }
       }
     },
+    "新增純音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Tone"
+          }
+        }
+      }
+    },
     "新增聲音": {
       "localizations": {
         "en": {
@@ -337,6 +407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brown Noise"
+          }
+        }
+      }
+    },
+    "模式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
           }
         }
       }
@@ -501,12 +581,42 @@
         }
       }
     },
+    "等時脈衝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isochronic"
+          }
+        }
+      }
+    },
+    "節拍頻率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beat rate"
+          }
+        }
+      }
+    },
     "粉紅噪音": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pink Noise"
+          }
+        }
+      }
+    },
+    "純音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pure tone"
           }
         }
       }
@@ -537,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit"
+          }
+        }
+      }
+    },
+    "編輯純音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Tone"
           }
         }
       }
@@ -591,6 +711,16 @@
         }
       }
     },
+    "自訂純音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom tone"
+          }
+        }
+      }
+    },
     "蟲鳴": {
       "localizations": {
         "en": {
@@ -631,6 +761,16 @@
         }
       }
     },
+    "試聽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
     "語言": {
       "localizations": {
         "en": {
@@ -651,6 +791,26 @@
         }
       }
     },
+    "載波依節拍開關，外放也聽得到。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The carrier pulses at the beat rate; audible on speakers too."
+          }
+        }
+      }
+    },
+    "載波頻率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier"
+          }
+        }
+      }
+    },
     "還沒有收藏": {
       "localizations": {
         "en": {
@@ -667,6 +827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard"
+          }
+        }
+      }
+    },
+    "雙耳節拍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binaural"
           }
         }
       }
@@ -707,6 +877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Default timer length"
+          }
+        }
+      }
+    },
+    "頻率": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequency"
           }
         }
       }

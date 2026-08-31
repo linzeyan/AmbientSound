@@ -3,6 +3,8 @@ import Foundation
 enum SoundType: String, Codable {
     case file
     case synth
+    /// User-defined tone synthesized live from `SoundDef.tone`.
+    case tone
 }
 
 /// Mirrors moonseal's SoundDef: a stable string id is the identity used by
@@ -19,6 +21,8 @@ struct SoundDef: Identifiable, Equatable {
     /// Set for user-imported sounds (file lives in the app container);
     /// builtin `.file` sounds resolve `fileName` in the bundle instead.
     var fileURL: URL? = nil
+    /// Synthesis parameters for `.tone` sounds; nil for every other type.
+    var tone: CustomTone? = nil
 
     static let builtin: [SoundDef] = [
         SoundDef(id: "ocean", name: "海浪", type: .file, fileName: "ocean", glyph: "海"),

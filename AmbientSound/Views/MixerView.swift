@@ -6,9 +6,10 @@ struct MixerView: View {
     @EnvironmentObject private var audioStore: AudioStore
     @EnvironmentObject private var favoritesStore: FavoritesStore
 
-    private let repo = CustomSoundsRepo()
     private let mixesRepo = MixesRepo()
-    @State private var customs: [CustomSound] = []
+    /// Cached rather than read from SoundCatalog in the body: this list is
+    /// touched on every render pass while a slider moves.
+    @State private var allSounds: [SoundDef] = []
     @State private var namingMix = false
     @State private var mixName = ""
 
@@ -24,9 +25,9 @@ struct MixerView: View {
             }
             .animation(.easeOut(duration: 0.3), value: Array(audioStore.tracks.keys).sorted())
         }
-        .onAppear { customs = repo.listAll() }
+        .onAppear { allSounds = SoundCatalog.all }
         .onReceive(NotificationCenter.default.publisher(for: CloudSync.didApplyRemoteChanges)) { _ in
-            customs = repo.listAll()
+            allSounds = SoundCatalog.all
         }
         .alert("收藏目前組合".localized, isPresented: $namingMix) {
             TextField("組合名稱".localized, text: $mixName)
@@ -78,9 +79,8 @@ struct MixerView: View {
     /// Playing rows float to the top (stable order within each group), so the
     /// active mix is always visible without scrolling.
     private var orderedSounds: [SoundDef] {
-        let all = SoundDef.builtin + customs.map(repo.soundDef(for:))
-        return all.filter { audioStore.isPlaying($0.id) }
-            + all.filter { !audioStore.isPlaying($0.id) }
+        allSounds.filter { audioStore.isPlaying($0.id) }
+            + allSounds.filter { !audioStore.isPlaying($0.id) }
     }
 }
 

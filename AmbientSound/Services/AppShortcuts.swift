@@ -32,8 +32,9 @@ struct SoundQuery: EntityQuery {
     }
 
     private func allEntities() -> [SoundEntity] {
-        SoundDef.builtin.map { SoundEntity(id: $0.id, name: $0.name.localized) }
-            + CustomSoundsRepo().listAll().map { SoundEntity(id: $0.id, name: $0.name) }
+        // Builtin names are localization keys; user-authored ones pass through
+        // unchanged (`.localized` falls back to the string itself).
+        SoundCatalog.all.map { SoundEntity(id: $0.id, name: $0.name.localized) }
     }
 }
 

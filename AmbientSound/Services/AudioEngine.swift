@@ -10,8 +10,16 @@ import Foundation
 /// is not acceptable on iOS.
 final class AudioEngine {
     static let defaultVolume: Float = 0.7
+    /// A full-scale sine concentrates all its energy in one bin, so it reads
+    /// far louder — and far more piercing — than broadband noise at the same
+    /// nominal level. Tones start lower; the slider still reaches 1.0.
+    static let toneDefaultVolume: Float = 0.3
     static let fadeInSec: TimeInterval = 1.0
     static let fadeOutSec: TimeInterval = 0.5
+
+    static func defaultVolume(for type: SoundType) -> Float {
+        type == .tone ? toneDefaultVolume : defaultVolume
+    }
 
     /// Serializes all engine/node mutations; AVAudioEngine is not thread-safe.
     private let queue = DispatchQueue(label: "com.ambientsound.audio-engine")
@@ -20,7 +28,11 @@ final class AudioEngine {
     private let masterMixer = AVAudioMixerNode()
 
     private struct Track {
-        let player: AVAudioPlayerNode
+        /// An AVAudioPlayerNode for buffered sounds, an AVAudioSourceNode for
+        /// live synthesis. AVAudioMixing is everything the volume ramp needs
+        /// from either, so the ramp code stays type-agnostic; only the two
+        /// places that must schedule or stop a buffer downcast.
+        let node: AVAudioNode & AVAudioMixing
         var rampGeneration = 0
     }
     private var tracks: [String: Track] = [:]
@@ -72,12 +84,12 @@ final class AudioEngine {
 
     /// A call/alarm stops the engine; restarting it is not enough — the
     /// player nodes must be told to play again (their looping buffers stay
-    /// scheduled).
+    /// scheduled). Source nodes resume on their own once the engine runs.
     private func resumeAfterInterruption() {
         startEngineIfNeeded()
         guard engine.isRunning else { return }
         for track in tracks.values {
-            track.player.play()
+            (track.node as? AVAudioPlayerNode)?.play()
         }
     }
 
@@ -103,9 +115,14 @@ final class AudioEngine {
         }
     }
 
-    func stopTrack(_ id: String, fadeSec: TimeInterval = AudioEngine.fadeOutSec) {
+    /// `completion` runs on the main queue once the fade has finished and the
+    /// node is detached — the only safe point at which the same id may be
+    /// started again (see AudioStore.restartIfPlaying).
+    func stopTrack(_ id: String,
+                   fadeSec: TimeInterval = AudioEngine.fadeOutSec,
+                   completion: (() -> Void)? = nil) {
         queue.async { [self] in
-            stopTrackLocked(id, fadeSec: fadeSec)
+            stopTrackLocked(id, fadeSec: fadeSec, completion: completion)
         }
     }
 
@@ -142,34 +159,61 @@ final class AudioEngine {
             setVolumeLocked(sound.id, volume)
             return
         }
-        guard let buffer = loadBuffer(for: sound) else {
-            reportError("無法載入音效：%@".localized(sound.name.localized))
-            return
+
+        let node: AVAudioNode & AVAudioMixing
+        let format: AVAudioFormat
+        // Only buffered sounds carry one; a tone renders straight into the
+        // output and has nothing to schedule.
+        var buffer: AVAudioPCMBuffer?
+
+        if sound.type == .tone, let tone = sound.tone {
+            guard let toneFormat = makeToneFormat() else {
+                reportError("無法載入音效：%@".localized(sound.name.localized))
+                return
+            }
+            format = toneFormat
+            node = makeToneNode(tone, format: toneFormat)
+        } else {
+            guard let loaded = loadBuffer(for: sound) else {
+                reportError("無法載入音效：%@".localized(sound.name.localized))
+                return
+            }
+            buffer = loaded
+            format = loaded.format
+            node = AVAudioPlayerNode()
         }
 
-        let player = AVAudioPlayerNode()
-        engine.attach(player)
-        engine.connect(player, to: masterMixer, format: buffer.format)
+        engine.attach(node)
+        engine.connect(node, to: masterMixer, format: format)
         startEngineIfNeeded()
         guard engine.isRunning else {
-            engine.detach(player)
+            engine.detach(node)
             return
         }
 
-        player.scheduleBuffer(buffer, at: nil, options: .loops)
-        player.volume = 0
-        player.play()
-        tracks[sound.id] = Track(player: player)
+        node.volume = 0
+        if let player = node as? AVAudioPlayerNode, let buffer {
+            player.scheduleBuffer(buffer, at: nil, options: .loops)
+            player.play()
+        }
+        tracks[sound.id] = Track(node: node)
         ramp(sound.id, to: volume, duration: fadeInSec)
     }
 
-    private func stopTrackLocked(_ id: String, fadeSec: TimeInterval) {
-        guard tracks[id] != nil else { return }
+    private func stopTrackLocked(_ id: String,
+                                 fadeSec: TimeInterval,
+                                 completion: (() -> Void)? = nil) {
+        guard tracks[id] != nil else {
+            // Nothing to fade: the caller's follow-up still has to run.
+            completion.map { DispatchQueue.main.async(execute: $0) }
+            return
+        }
         ramp(id, to: 0, duration: fadeSec) { [self] in
             guard let track = tracks.removeValue(forKey: id) else { return }
-            track.player.stop()
-            engine.detach(track.player)
+            (track.node as? AVAudioPlayerNode)?.stop()
+            engine.detach(track.node)
             stopEngineIfIdle()
+            completion.map { DispatchQueue.main.async(execute: $0) }
         }
     }
 
@@ -177,7 +221,7 @@ final class AudioEngine {
         guard var track = tracks[id] else { return }
         track.rampGeneration += 1 // cancel any in-flight ramp
         tracks[id] = track
-        track.player.volume = volume
+        track.node.volume = volume
     }
 
     /// Stepped volume ramp. The generation counter cancels a ramp when a new
@@ -190,14 +234,14 @@ final class AudioEngine {
         let generation = track.rampGeneration
 
         let steps = max(1, Int(duration * 30))
-        let start = track.player.volume
+        let start = track.node.volume
         let stepDuration = duration / Double(steps)
 
         func scheduleStep(_ step: Int) {
             queue.asyncAfter(deadline: .now() + stepDuration) { [self] in
                 guard let current = tracks[id], current.rampGeneration == generation else { return }
                 let progress = Float(step) / Float(steps)
-                current.player.volume = start + (target - start) * progress
+                current.node.volume = start + (target - start) * progress
                 if step < steps {
                     scheduleStep(step + 1)
                 } else {
@@ -229,6 +273,40 @@ final class AudioEngine {
         DispatchQueue.main.async { self.onError?(message) }
     }
 
+    // MARK: - Tone synthesis
+
+    /// Stereo at the session's own rate, so the engine never has to resample a
+    /// pure sine (resampling a single partial is exactly where interpolation
+    /// artefacts are audible).
+    private func makeToneFormat() -> AVAudioFormat? {
+        let rate = AVAudioSession.sharedInstance().sampleRate
+        return AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 44_100, channels: 2)
+    }
+
+    /// Tones are synthesized live rather than looped from a buffer: a sine
+    /// whose period does not divide the buffer length clicks at every seam,
+    /// and a binaural pair would need a buffer spanning the least common
+    /// multiple of both channels' periods. A source node keeps phase
+    /// continuous by construction and holds no PCM at all.
+    ///
+    /// The block runs on the real-time audio thread, so it allocates nothing,
+    /// locks nothing, and touches only the captured generator.
+    private func makeToneNode(_ tone: CustomTone, format: AVAudioFormat) -> AVAudioSourceNode {
+        var generator = ToneGenerator(tone: tone, sampleRate: format.sampleRate)
+        return AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList in
+            let channels = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            guard channels.count >= 2,
+                  let left = channels[0].mData?.assumingMemoryBound(to: Float.self),
+                  let right = channels[1].mData?.assumingMemoryBound(to: Float.self) else {
+                return noErr
+            }
+            for frame in 0..<Int(frameCount) {
+                (left[frame], right[frame]) = generator.nextFrame()
+            }
+            return noErr
+        }
+    }
+
     // MARK: - Buffers
 
     private func loadBuffer(for sound: SoundDef) -> AVAudioPCMBuffer? {
@@ -244,6 +322,9 @@ final class AudioEngine {
             return loadFileBuffer(url: url)
         case .synth:
             return makeNoiseBuffer(soundId: sound.id, duration: 6.0)
+        case .tone:
+            // Routed to a source node by startTrackLocked; never buffered.
+            return nil
         }
     }
 

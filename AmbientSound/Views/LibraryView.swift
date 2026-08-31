@@ -6,7 +6,6 @@ struct LibraryView: View {
     @EnvironmentObject private var favoritesStore: FavoritesStore
 
     private let recentsRepo = RecentsRepo()
-    private let customSounds = CustomSoundsRepo()
     private let mixesRepo = MixesRepo()
     @State private var recents: [RecentEntry] = []
     @State private var mixes: [SavedMix] = []
@@ -108,12 +107,11 @@ struct LibraryView: View {
     }
 
     private func resolvableSound(_ refId: String) -> Bool {
-        SoundDef.byId(refId) != nil || customSounds.byId(refId) != nil
+        SoundCatalog.byId(refId) != nil
     }
 
     private func soundName(_ refId: String) -> String {
-        (SoundDef.byId(refId) ?? customSounds.soundDef(id: refId))
-            .map { $0.name.localized } ?? refId
+        SoundCatalog.byId(refId).map { $0.name.localized } ?? refId
     }
 }
 

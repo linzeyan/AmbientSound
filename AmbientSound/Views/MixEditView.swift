@@ -22,8 +22,7 @@ struct MixEditView: View {
             mix.tracks.map { ($0.soundId, $0.volume) },
             uniquingKeysWith: { first, _ in first }
         ))
-        let repo = CustomSoundsRepo()
-        allSounds = SoundDef.builtin + repo.listAll().map(repo.soundDef(for:))
+        allSounds = SoundCatalog.all
     }
 
     private var canSave: Bool {
@@ -87,7 +86,7 @@ struct MixEditView: View {
         return VStack(spacing: 8) {
             Button {
                 if volume == nil {
-                    volumes[sound.id] = AudioEngine.defaultVolume
+                    volumes[sound.id] = AudioEngine.defaultVolume(for: sound.type)
                 } else {
                     volumes.removeValue(forKey: sound.id)
                 }

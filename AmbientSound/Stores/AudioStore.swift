@@ -15,12 +15,18 @@ final class AudioStore: ObservableObject {
     /// Currently playing sounds keyed by SoundDef.id.
     @Published private(set) var tracks: [String: TrackState] = [:]
     @Published var error: String?
+    /// Drives the tone editor's audition button. The preview deliberately
+    /// lives outside `tracks`.
+    @Published private(set) var isPreviewingTone = false
 
     var isAnyPlaying: Bool { !tracks.isEmpty }
 
+    /// Reserved id for the tone editor's preview track. Prefixed so it can
+    /// never collide with a UUID from either custom-sound repo.
+    private static let previewId = "__tone-preview"
+
     private let engine: AudioEngine
     private let recentsRepo: RecentsRepo
-    private let customSounds = CustomSoundsRepo()
     private let nowPlaying = NowPlayingManager()
 
     /// Volumes playing before the last stop, so the lock screen's play
@@ -66,17 +72,48 @@ final class AudioStore: ObservableObject {
         }
     }
 
-    func toggleSound(_ soundId: String, volume: Float = AudioEngine.defaultVolume) {
+    /// `volume` nil means "whatever this kind of sound should start at" —
+    /// tones need a lower opening level than recordings or noise.
+    func toggleSound(_ soundId: String, volume: Float? = nil) {
         if tracks[soundId] != nil {
             engine.stopTrack(soundId)
             tracks.removeValue(forKey: soundId)
         } else {
-            guard let sound = SoundDef.byId(soundId) ?? customSounds.soundDef(id: soundId) else { return }
-            engine.playTrack(sound, volume: volume)
-            tracks[soundId] = TrackState(volume: volume)
+            guard let sound = SoundCatalog.byId(soundId) else { return }
+            let level = volume ?? AudioEngine.defaultVolume(for: sound.type)
+            engine.playTrack(sound, volume: level)
+            tracks[soundId] = TrackState(volume: level)
             recentsRepo.push(type: .sound, refId: soundId)
         }
         syncNowPlaying()
+    }
+
+    /// Rebuilds a playing track whose definition changed under it (an edited
+    /// tone: its render block captured the old frequencies). The restart has
+    /// to wait for the stop ramp to finish — until the engine detaches the old
+    /// node it still holds the id, and a play would only re-set its volume.
+    func restartIfPlaying(_ soundId: String) {
+        guard let state = tracks[soundId] else { return }
+        let volume = state.volume
+        tracks.removeValue(forKey: soundId)
+        engine.stopTrack(soundId, fadeSec: 0.25) { [weak self] in
+            self?.toggleSound(soundId, volume: volume)
+        }
+    }
+
+    /// Auditions an unsaved tone from the editor. It plays under a reserved
+    /// id, so it never shows up in the mixer, in recents, or in a saved mix.
+    func previewTone(_ tone: CustomTone) {
+        let def = SoundDef(id: Self.previewId, name: tone.name, type: .tone,
+                           fileName: nil, glyph: tone.glyph, tone: tone)
+        engine.playTrack(def, volume: AudioEngine.toneDefaultVolume, fadeInSec: 0.2)
+        isPreviewingTone = true
+    }
+
+    func stopTonePreview() {
+        guard isPreviewingTone else { return }
+        engine.stopTrack(Self.previewId, fadeSec: 0.2)
+        isPreviewingTone = false
     }
 
     func setVolume(_ soundId: String, _ volume: Float) {
@@ -101,6 +138,9 @@ final class AudioStore: ObservableObject {
         }
         engine.stopAll(fadeSec: fadeSec)
         tracks.removeAll()
+        // stopAll reaches every engine track, the editor preview included, so
+        // the audition button must not stay lit.
+        isPreviewingTone = false
         syncNowPlaying()
     }
 

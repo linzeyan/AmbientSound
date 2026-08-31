@@ -7,11 +7,42 @@ struct HomeView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 140), spacing: 16)]
     private let repo = CustomSoundsRepo()
+    private let tonesRepo = CustomTonesRepo()
 
     @State private var customs: [CustomSound] = []
+    @State private var tones: [CustomTone] = []
     @State private var importing = false
-    @State private var editing: CustomSound?
-    @State private var pendingDelete: CustomSound?
+    @State private var choosingKind = false
+    @State private var sheet: ActiveSheet?
+    @State private var pendingDelete: DeleteTarget?
+
+    /// One sheet state instead of three `.sheet(item:)` modifiers, which are
+    /// unreliable when stacked on a single view.
+    private enum ActiveSheet: Identifiable {
+        case editSound(CustomSound)
+        case editTone(CustomTone)
+        case newTone
+
+        var id: String {
+            switch self {
+            case .editSound(let sound): return "sound-\(sound.id)"
+            case .editTone(let tone): return "tone-\(tone.id)"
+            case .newTone: return "new-tone"
+            }
+        }
+    }
+
+    private enum DeleteTarget: Identifiable {
+        case sound(CustomSound)
+        case tone(CustomTone)
+
+        var id: String {
+            switch self {
+            case .sound(let sound): return sound.id
+            case .tone(let tone): return tone.id
+            }
+        }
+    }
 
     var body: some View {
         PageScaffold(title: "聲音") {
@@ -22,31 +53,57 @@ struct HomeView: View {
                 ForEach(customs) { custom in
                     SoundCardView(sound: repo.soundDef(for: custom))
                         .contextMenu {
-                            Button("編輯".localized) { editing = custom }
-                            Button("刪除".localized, role: .destructive) { pendingDelete = custom }
+                            Button("編輯".localized) { sheet = .editSound(custom) }
+                            Button("刪除".localized, role: .destructive) {
+                                pendingDelete = .sound(custom)
+                            }
                         }
                 }
-                AddSoundCardView { importing = true }
+                ForEach(tones) { tone in
+                    SoundCardView(sound: tonesRepo.soundDef(for: tone))
+                        .contextMenu {
+                            Button("編輯".localized) { sheet = .editTone(tone) }
+                            Button("刪除".localized, role: .destructive) {
+                                pendingDelete = .tone(tone)
+                            }
+                        }
+                }
+                AddSoundCardView { choosingKind = true }
             }
         }
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: CloudSync.didApplyRemoteChanges)) { _ in
             refresh()
         }
+        .confirmationDialog("新增聲音".localized, isPresented: $choosingKind, titleVisibility: .visible) {
+            Button("匯入音檔".localized) { importing = true }
+            Button("自訂純音".localized) { sheet = .newTone }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio]) { result in
             guard case .success(let url) = result else { return }
             do {
                 // Open the editor right away so the user names the new card.
-                editing = try repo.importSound(from: url)
+                sheet = .editSound(try repo.importSound(from: url))
                 refresh()
             } catch {
                 audioStore.error = "無法匯入音檔：%@".localized(error.localizedDescription)
             }
         }
-        .sheet(item: $editing) { sound in
-            CustomSoundEditView(sound: sound) { updated in
-                repo.update(updated)
-                refresh()
+        .sheet(item: $sheet) { active in
+            switch active {
+            case .editSound(let sound):
+                CustomSoundEditView(sound: sound) { updated in
+                    repo.update(updated)
+                    refresh()
+                }
+            case .editTone(let tone):
+                ToneEditView(tone: tone) { updated in
+                    save(updated, isNew: false)
+                }
+            case .newTone:
+                ToneEditView(tone: nil) { created in
+                    save(created, isNew: true)
+                }
             }
         }
         .confirmationDialog(
@@ -58,8 +115,8 @@ struct HomeView: View {
             titleVisibility: .visible
         ) {
             Button("刪除".localized, role: .destructive) {
-                if let sound = pendingDelete {
-                    delete(sound)
+                if let target = pendingDelete {
+                    delete(target)
                 }
                 pendingDelete = nil
             }
@@ -68,17 +125,34 @@ struct HomeView: View {
 
     private func refresh() {
         customs = repo.listAll()
+        tones = tonesRepo.listAll()
         repo.kickDownloads()
     }
 
-    private func delete(_ sound: CustomSound) {
-        if audioStore.isPlaying(sound.id) {
-            audioStore.toggleSound(sound.id)
+    private func save(_ tone: CustomTone, isNew: Bool) {
+        if isNew {
+            tonesRepo.add(tone)
+        } else {
+            tonesRepo.update(tone)
         }
-        if favoritesStore.isFavorite(type: .sound, refId: sound.id) {
-            favoritesStore.toggle(type: .sound, refId: sound.id)
+        refresh()
+        // Editing a tone that is currently in the mix has to swap the running
+        // node; the store handles the stop/start handoff.
+        audioStore.restartIfPlaying(tone.id)
+    }
+
+    private func delete(_ target: DeleteTarget) {
+        let id = target.id
+        if audioStore.isPlaying(id) {
+            audioStore.toggleSound(id)
         }
-        repo.delete(id: sound.id)
+        if favoritesStore.isFavorite(type: .sound, refId: id) {
+            favoritesStore.toggle(type: .sound, refId: id)
+        }
+        switch target {
+        case .sound: repo.delete(id: id)
+        case .tone: tonesRepo.delete(id: id)
+        }
         refresh()
     }
 }
