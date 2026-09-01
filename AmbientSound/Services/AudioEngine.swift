@@ -55,7 +55,7 @@ final class AudioEngine {
     var onRouteDisconnect: (() -> Void)?
 
     init() {
-        setUpSession()
+        configureSession()
         engine.attach(masterMixer)
         engine.connect(masterMixer, to: engine.mainMixerNode, format: nil)
         observeInterruptions()
@@ -64,11 +64,17 @@ final class AudioEngine {
 
     // MARK: - Session
 
-    private func setUpSession() {
+    /// Declares the category only; activation is deferred to the first voice
+    /// (see `startEngineIfNeeded`). `.playback` takes the output away from
+    /// whatever the user was already listening to, so merely launching the app
+    /// must not seize it — and this runs from `AmbientSoundApp.init`, before a
+    /// scene exists, which is the worst moment to ask for the hardware.
+    ///
+    /// No options: A2DP is implicitly on for output-only categories and cannot
+    /// be set explicitly, so `.allowBluetoothA2DP` bought nothing here.
+    private func configureSession() {
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP])
-            try session.setActive(true)
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         } catch {
             reportError("無法啟動音訊：%@".localized(error.localizedDescription))
         }
@@ -171,6 +177,11 @@ final class AudioEngine {
             return
         }
 
+        // Before anything else: `makeSynthFormat` reads the hardware rate off
+        // the session, and an inactive session has none to report.
+        startEngineIfNeeded()
+        guard engine.isRunning else { return }
+
         let node: AVAudioNode & AVAudioMixing
         let format: AVAudioFormat
         // Only buffered sounds carry one; a generated sound renders straight
@@ -193,11 +204,6 @@ final class AudioEngine {
 
         engine.attach(node)
         engine.connect(node, to: masterMixer, format: format)
-        startEngineIfNeeded()
-        guard engine.isRunning else {
-            engine.detach(node)
-            return
-        }
 
         node.volume = 0
         if let player = node as? AVAudioPlayerNode, let buffer {
@@ -262,9 +268,13 @@ final class AudioEngine {
         scheduleStep(1)
     }
 
+    /// The session must be active before the engine can render, and it is also
+    /// what an ended interruption needs re-acquired — restarting the engine
+    /// alone would leave it without an output.
     private func startEngineIfNeeded() {
         guard !engine.isRunning else { return }
         do {
+            try AVAudioSession.sharedInstance().setActive(true)
             try engine.start()
         } catch {
             reportError("無法啟動音訊引擎：%@".localized(error.localizedDescription))
@@ -272,10 +282,14 @@ final class AudioEngine {
     }
 
     /// Stopping the engine when nothing plays releases the audio hardware and
-    /// lets iOS end the background-audio session.
+    /// lets iOS end the background-audio session. Deactivating hands the output
+    /// back so the music the user had playing before can resume; it can fail
+    /// harmlessly if something still holds the session, hence no error report.
     private func stopEngineIfIdle() {
         if tracks.isEmpty {
             engine.stop()
+            try? AVAudioSession.sharedInstance()
+                .setActive(false, options: [.notifyOthersOnDeactivation])
         }
     }
 
